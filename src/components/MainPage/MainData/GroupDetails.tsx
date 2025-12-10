@@ -12,6 +12,7 @@ const GroupDetails = () => {
         groupData, 
         selectedGroup,
         updateGroupData,
+        saveGroupDataImmediately,
         resetAll,
         groups
     } = useAppContext();
@@ -67,12 +68,41 @@ const GroupDetails = () => {
             return;
         }
 
-        // και να στείλεις στο backend αν χρειάζεται
-
-        updateGroupData(groupData);  // Αποθήκευσε όλα τα δεδομένα
-        setIsEditMode(false);
-        // Μπορείς να προσθέσεις alert ή notification
-        alert("Changes saved!");
+        // Αποθήκευσε αμέσως στη βάση (χωρίς debounce)
+        const saveData = async () => {
+            try {
+                // Περάσε μόνο τα fields που έχουν τιμές (όχι κενά strings)
+                // Αν ο χρήστης δεν έχει βάλει τιμή, δεν θα περάσει το field, ώστε να διατηρηθεί η υπάρχουσα
+                const dataToSave: Partial<typeof groupData> = {
+                    ...(groupData.userName && groupData.userName.trim() !== '' && { userName: groupData.userName }),
+                    ...(groupData.nicknameUser && groupData.nicknameUser.trim() !== '' && { nicknameUser: groupData.nicknameUser }),
+                    ...(groupData.groupName && groupData.groupName.trim() !== '' && { groupName: groupData.groupName }),
+                    activeUsers: groupData.activeUsers || 10,
+                    totalGroupExpenses: groupData.totalGroupExpenses !== undefined ? groupData.totalGroupExpenses : 0.00,
+                    totalPaid: groupData.totalPaid !== undefined ? groupData.totalPaid : 0.00,
+                    userExpenses: groupData.userExpenses !== undefined ? groupData.userExpenses : 0.00
+                };
+                
+                // Ενημέρωσε το state πρώτα με όλα τα fields (για να εμφανίζονται στο UI)
+                updateGroupData({
+                    ...groupData,
+                    ...dataToSave
+                });
+                
+                // Περίμενε λίγο για να ενημερωθεί το state
+                await new Promise(resolve => setTimeout(resolve, 100));
+                
+                // Αποθήκευσε αμέσως στη βάση - η saveGroupDataImmediately θα διατηρήσει τις υπάρχουσες τιμές για κενά fields
+                await saveGroupDataImmediately(dataToSave as typeof groupData);
+                setIsEditMode(false);
+                alert("Changes saved!");
+            } catch (error) {
+                console.error('Error saving data:', error);
+                alert('Error saving changes. Please try again.');
+            }
+        };
+        
+        saveData();
     };
 
     // Function για να ακυρωσεις
@@ -227,7 +257,7 @@ const GroupDetails = () => {
                                     value={groupData.activeUsers}
                                     onChange={(e)=> handleInputChange('activeUsers',e.target.value)}
                                     className={`w-full border border-gray-300 rounded-lg p-2 mt-1 ${!hasValidGroup ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-                                    placeholder="10"
+                                    placeholder="0"
                                     disabled={!hasValidGroup}
                                 />
                             ) : (

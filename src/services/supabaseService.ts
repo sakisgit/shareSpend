@@ -28,22 +28,60 @@ export const fetchGroupData = async (): Promise<GroupData | null> => {
         console.log('No group data found for user - first time setup');
         return null;
       }
+      // Έλεγχος αν τα columns δεν υπάρχουν
+      if (error.code === '42703' || error.message?.includes('column') || error.message?.includes('does not exist')) {
+        console.error('Error: Database columns may not exist. Check your database schema.');
+        console.error('Error details:', {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint
+        });
+        return null;
+      }
       console.error('Error fetching group data:', error);
+      console.error('Error details:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint
+      });
       return null;
     }
 
-    if (!data) return null;
+    if (!data) {
+      console.log('fetchGroupData: No data returned from database');
+      return null;
+    }
+
+    // Debug: Log the raw data from database
+    console.log('fetchGroupData: Raw data from DB:', {
+      user_name: data.user_name,
+      nickname_user: data.nickname_user,
+      group_name: data.group_name,
+      user_name_type: typeof data.user_name,
+      nickname_user_type: typeof data.nickname_user,
+      user_name_is_null: data.user_name === null,
+      nickname_user_is_null: data.nickname_user === null,
+      user_name_is_undefined: data.user_name === undefined,
+      nickname_user_is_undefined: data.nickname_user === undefined,
+      full_data: data
+    });
 
     // Μετατροπή από database format (snake_case) σε app format (camelCase)
-    return {
-      userName: data.user_name || '',
-      nicknameUser: data.nickname_user || '',
-      groupName: data.group_name || '',
+    // Χειριστείτε NULL values σωστά - αν είναι NULL, χρησιμοποίησε empty string
+    const result = {
+      userName: (data.user_name !== null && data.user_name !== undefined) ? String(data.user_name) : '',
+      nicknameUser: (data.nickname_user !== null && data.nickname_user !== undefined) ? String(data.nickname_user) : '',
+      groupName: (data.group_name !== null && data.group_name !== undefined) ? String(data.group_name) : '',
       activeUsers: data.active_users || 10,
       totalGroupExpenses: parseFloat(data.total_group_expenses) || 0.00,
       totalPaid: parseFloat(data.total_paid) || 0.00,
       userExpenses: parseFloat(data.user_expenses) || 0.00,
     };
+    
+    console.log('fetchGroupData: Loaded data from DB:', result);
+    return result;
   } catch (error) {
     console.error('Unexpected error in fetchGroupData:', error);
     return null;
@@ -160,26 +198,61 @@ export const upsertGroupData = async (groupData: GroupData): Promise<boolean> =>
       return false;
     }
 
-    const { error } = await supabase
+    // Debug: Log what we're trying to save
+    // ΣΗΜΑΝΤΙΚΟ: Μην αποθηκεύσεις NULL - χρησιμοποίησε empty string για να διατηρήσεις τις τιμές
+    // Αν θέλουμε να διατηρήσουμε υπάρχουσες τιμές, πρέπει να τις διαβάσουμε πρώτα (κάτι που γίνεται στο AppContext)
+    const dataToSave = {
+      user_id: user.id,
+      user_name: groupData.userName || '', // Αποθήκευσε empty string αν είναι κενό
+      nickname_user: groupData.nicknameUser || '',
+      group_name: groupData.groupName || '',
+      active_users: groupData.activeUsers,
+      total_group_expenses: groupData.totalGroupExpenses,
+      total_paid: groupData.totalPaid,
+      user_expenses: groupData.userExpenses,
+      updated_at: new Date().toISOString(),
+    };
+    
+    console.log('upsertGroupData: Saving to DB:', dataToSave);
+    console.log('upsertGroupData: Original groupData:', groupData);
+
+    const { data, error } = await supabase
       .from('group_data')
-      .upsert({
-        user_id: user.id,
-        user_name: groupData.userName,
-        nickname_user: groupData.nicknameUser,
-        group_name: groupData.groupName,
-        active_users: groupData.activeUsers,
-        total_group_expenses: groupData.totalGroupExpenses,
-        total_paid: groupData.totalPaid,
-        user_expenses: groupData.userExpenses,
-        updated_at: new Date().toISOString(),
-        // Note: group_specific_data_json is updated separately via upsertGroupSpecificData
-      }, {
+      .upsert(dataToSave, {
         onConflict: 'user_id' // Αν υπάρχει ήδη, κάνε update
-      });
+      })
+      .select(); // Επέστρεψε τα δεδομένα για debugging
 
     if (error) {
+      // Έλεγχος αν τα columns δεν υπάρχουν
+      if (error.code === '42703' || error.message?.includes('column') || error.message?.includes('does not exist')) {
+        console.error('Error: Database columns may not exist. Check your database schema.');
+        console.error('Error details:', {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint
+        });
+        alert('Database error: Some columns may be missing. Please check your database schema. Expected columns: user_name, nickname_user, group_name');
+        return false;
+      }
       console.error('Error upserting group data:', error);
+      console.error('Error details:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint
+      });
       return false;
+    }
+    
+    if (data && data.length > 0) {
+      console.log('upsertGroupData: Successfully saved to DB. Returned data:', {
+        user_name: data[0].user_name,
+        nickname_user: data[0].nickname_user,
+        group_name: data[0].group_name,
+        full_data: data[0]
+      });
     }
     
     return true;
@@ -203,12 +276,10 @@ export const fetchExpenses = async (): Promise<Expense[]> => {
       return [];
     }
 
-    // Φόρτωσε μόνο expenses που ΔΕΝ έχουν group_id (null) - δηλαδή expenses που δεν ανήκουν σε group
     const { data, error } = await supabase
       .from('expenses')
       .select('*')
       .eq('user_id', user.id)
-      .is('group_id', null) // Μόνο expenses χωρίς group_id
       .order('date', { ascending: false }); // Νεότερα πρώτα
 
     if (error) {
@@ -416,45 +487,6 @@ export const clearAllExpensesFromDB = async (): Promise<boolean> => {
 };
 
 /**
- * Ενημερώνει τα expenses που δεν έχουν group_id με το group_id του joined group
- * @param groupId - Το ID του group (ως string)
- * @returns true αν επιτυχής, false αν error
- */
-export const updateExpensesGroupId = async (groupId: string): Promise<boolean> => {
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      console.error('No user found for updateExpensesGroupId');
-      return false;
-    }
-
-    // Μετατροπή string σε number για το query
-    const groupIdNum = parseInt(groupId, 10);
-    if (isNaN(groupIdNum)) {
-      console.error('Invalid groupId:', groupId);
-      return false;
-    }
-
-    // Ενημέρωσε expenses που δεν έχουν group_id (null) ή έχουν null group_id
-    const { error } = await supabase
-      .from('expenses')
-      .update({ group_id: groupIdNum })
-      .eq('user_id', user.id)
-      .is('group_id', null);
-
-    if (error) {
-      console.error('Error updating expenses group_id:', error);
-      return false;
-    }
-
-    return true;
-  } catch (error) {
-    console.error('Unexpected error in updateExpensesGroupId:', error);
-    return false;
-  }
-};
-
-/**
  * Διαγράφει όλα τα expenses ενός συγκεκριμένου group
  * @param groupId - Το ID του group (ως string)
  * @returns true αν επιτυχής, false αν error
@@ -530,36 +562,55 @@ export const createGroup = async (
         const creatorName = groupData?.userName || user.email?.split('@')[0] || 'Unknown';
 
         // Function για να δημιουργήσεις το group password
-        // 5-10 χαρακτήρες με νούμερα, γράμματα και σύμβολα, ξεκινάει με #
-        const generateGroupPassword = (): string => {
-            // Τυχαίος αριθμός μεταξύ 5-10 (συνολικά χαρακτήρες, συμπεριλαμβανομένου του #)
-            const length = Math.floor(Math.random() * 6) + 5; // 5-10
+        const generateGroupPassword = (name: string): string => {
+            // 1. Εξάγει μόνο τα γράμματα από το όνομα (uppercase, χωρίς spaces/symbols)
+            const lettersOnly = name.replace(/[^A-Za-z]/g, '').toUpperCase();
             
-            // Χαρακτήρες που μπορούν να χρησιμοποιηθούν (μετά το #)
-            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-            const numbers = '0123456789';
-            const symbols = '!@$%^&*()_+-=[]{}|;:,.<>?';
-            const allChars = letters + numbers + symbols;
+            // Αν δεν υπάρχουν αρκετά γράμματα, χρησιμοποίησε defaults
+            const availableLetters = lettersOnly.length >= 3 
+                ? lettersOnly 
+                : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
             
-            // Δημιούργησε τυχαίους χαρακτήρες (length - 1 γιατί το # μετράει)
-            const passwordChars: string[] = [];
-            for (let i = 0; i < length - 1; i++) {
-                const randomIndex = Math.floor(Math.random() * allChars.length);
-                passwordChars.push(allChars[randomIndex]);
-            }
+            // 2. Επιλέγει 3 τυχαία γράμματα
+            const getRandomLetters = (str: string, count: number): string => {
+                const letters: string[] = [];
+                const strArray = str.split('');
+                for (let i = 0; i < count; i++) {
+                    const randomIndex = Math.floor(Math.random() * strArray.length);
+                    letters.push(strArray[randomIndex]);
+                    strArray.splice(randomIndex, 1); // Αφαίρεσε το γράμμα για να μην επαναληφθεί
+                }
+                return letters.join('');
+            };
             
-            // Ανακατέψε τους χαρακτήρες
-            for (let i = passwordChars.length - 1; i > 0; i--) {
+            const threeLetters = getRandomLetters(availableLetters, 3);
+            
+            // 3. Δημιούργησε 6 τυχαία νούμερα
+            const sixNumbers = Array.from({ length: 6 }, () => 
+                Math.floor(Math.random() * 10)
+            ).join('');
+            
+            // 4. Δημιούργησε 3 τυχαία σύμβολα
+            const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+            const threeSymbols = Array.from({ length: 3 }, () => 
+                symbols[Math.floor(Math.random() * symbols.length)]
+            ).join('');
+            
+            // 5. Συνδύασε όλα: 3 γράμματα + 6 νούμερα + 3 σύμβολα = 12 χαρακτήρες
+            const allChars = (threeLetters + sixNumbers + threeSymbols).split('');
+            
+            // 6. Ανακατέψε σε τυχαία σειρά (Fisher-Yates shuffle)
+            for (let i = allChars.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
-                [passwordChars[i], passwordChars[j]] = [passwordChars[j], passwordChars[i]];
+                [allChars[i], allChars[j]] = [allChars[j], allChars[i]];
             }
             
-            // Προσθέτει # στην αρχή
-            return '#' + passwordChars.join('');
+            // 7. Προσθέτει # στην αρχή
+            return '#' + allChars.join('');
         };
 
         // Δημιούργησε το group password
-        const groupPassword = generateGroupPassword();
+        const groupPassword = generateGroupPassword(groupName);
 
         const { data, error } = await supabase
             .from('groups')
@@ -616,7 +667,18 @@ export const fetchGroups = async (): Promise<Group[]> => {
             return [];
         }
 
-        // 1. Φόρτωσε groups που έχει join ο user (μέσω group_members) - μόνο active members
+        // 1. Φόρτωσε groups που έχει δημιουργήσει ο user
+        const { data: createdGroups, error: createdError } = await supabase
+            .from('groups')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false });
+
+        if (createdError) {
+            console.error('Error fetching created groups:', createdError);
+        }
+
+        // 2. Φόρτωσε groups που έχει join ο user (μέσω group_members)
         const { data: memberGroups, error: memberError } = await supabase
             .from('group_members')
             .select(`
@@ -630,143 +692,42 @@ export const fetchGroups = async (): Promise<Group[]> => {
             console.error('Error fetching member groups:', memberError);
         }
 
-        // 2. Φόρτωσε groups που έχει δημιουργήσει ο user (user_id = user.id)
-        const { data: createdGroups, error: createdError } = await supabase
-            .from('groups')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false });
-
-        if (createdError) {
-            console.error('Error fetching created groups:', createdError);
-        }
-
-        // 3. Δημιούργησε Set με τα group IDs που είναι active members
-        const activeMemberGroupIds = new Set<string>();
-        if (memberGroups) {
-            memberGroups.forEach((member: any) => {
-                if (member.groups) {
-                    activeMemberGroupIds.add(member.groups.id.toString());
-                }
-            });
-        }
-
-        // 4. Ελέγχουμε για ΟΛΑ τα groups αν έχουν κάνει leave (όχι μόνο created)
-        // Αν ένα group έχει record στο group_members με is_active=false, 
-        // σημαίνει ότι έχει κάνει leave και δεν θα το εμφανίζουμε
-        const leftGroupIds = new Set<string>();
-        
-        // Φόρτωσε ΟΛΑ τα records από group_members με is_active=false για αυτόν τον user
-        console.log('fetchGroups: Fetching left groups for user', user.id);
-        const { data: leftGroupsData, error: leftGroupsError } = await supabase
-            .from('group_members')
-            .select('group_id')
-            .eq('user_id', user.id)
-            .eq('is_active', false);
-
-        if (leftGroupsError) {
-            console.error('Error fetching left groups:', leftGroupsError);
-            console.error('Error details:', {
-                message: leftGroupsError.message,
-                code: leftGroupsError.code,
-                details: leftGroupsError.details
-            });
-        } else {
-            console.log('fetchGroups: Query for left groups successful, returned', leftGroupsData?.length || 0, 'records');
-        }
-
-        if (leftGroupsData) {
-            console.log('fetchGroups: Found', leftGroupsData.length, 'groups that user has left');
-            leftGroupsData.forEach((item: any) => {
-                // Βεβαιώσου ότι το group_id είναι string για consistency
-                const groupIdStr = typeof item.group_id === 'number' 
-                    ? item.group_id.toString() 
-                    : item.group_id.toString();
-                leftGroupIds.add(groupIdStr);
-                console.log('fetchGroups: Added to leftGroupIds:', groupIdStr, '(type:', typeof item.group_id, ')');
-            });
-        } else {
-            console.log('fetchGroups: No left groups found (leftGroupsData is null or empty)');
-        }
-        
-        console.log('fetchGroups: Total leftGroupIds:', leftGroupIds.size, Array.from(leftGroupIds));
-
-        // 5. Συνδύασε τα δύο arrays - μόνο groups όπου ο user είναι active member
+        // 3. Συνδύασε τα δύο arrays και αφαίρεσε duplicates
         const allGroupsMap = new Map<string, any>();
 
-        // Προσθήκη joined groups (active members) - αλλά ελέγξε πρώτα αν έχουν κάνει leave
+        // Προσθήκη created groups
+        if (createdGroups) {
+            createdGroups.forEach((g: any) => {
+                allGroupsMap.set(g.id.toString(), g);
+            });
+        }
+
+        // Προσθήκη joined groups
         if (memberGroups) {
             memberGroups.forEach((member: any) => {
                 if (member.groups) {
                     const g = member.groups;
-                    const groupIdStr = g.id.toString();
-                    
-                    // Ελέγχουμε αν έχει κάνει leave - αν ναι, δεν το προσθέτουμε
-                    if (leftGroupIds.has(groupIdStr)) {
-                        console.log('fetchGroups: Member group', g.name, '(id:', groupIdStr, ') was left, skipping');
-                        return; // Skip this group
+                    // Αν δεν υπάρχει ήδη (δηλαδή δεν το έχει δημιουργήσει), πρόσθεσέ το
+                    if (!allGroupsMap.has(g.id.toString())) {
+                        allGroupsMap.set(g.id.toString(), g);
                     }
-                    
-                    console.log('fetchGroups: Adding active member group', g.name, '(id:', groupIdStr, ')');
-                    allGroupsMap.set(groupIdStr, g);
                 }
             });
         }
 
-        // Προσθήκη created groups - μόνο αν δεν έχουν κάνει leave
-        if (createdGroups) {
-            createdGroups.forEach((g: any) => {
-                const groupIdStr = g.id.toString();
-                
-                // ΠΡΩΤΑ: Ελέγχουμε αν έχει κάνει leave - αν ναι, δεν το προσθέτουμε
-                if (leftGroupIds.has(groupIdStr)) {
-                    // Creator που έχει κάνει leave - δεν το προσθέτουμε
-                    console.log('fetchGroups: Group', g.name, '(id:', groupIdStr, ') was left, skipping');
-                    return; // Skip this group
-                }
-                
-                // ΔΕΥΤΕΡΑ: Αν είναι active member, το προσθέτουμε (ήδη προστέθηκε από memberGroups)
-                if (activeMemberGroupIds.has(groupIdStr)) {
-                    // Ήδη προστέθηκε από memberGroups
-                    console.log('fetchGroups: Group', g.name, '(id:', groupIdStr, ') is active member, already added');
-                    return; // Already added, skip
-                }
-                
-                // ΤΡΙΤΑ: Creator που δεν έχει κάνει leave και δεν είναι active member
-                // Αυτό σημαίνει ότι είναι creator που δεν έχει join το δικό του group
-                // Σε αυτή την περίπτωση, το προσθέτουμε
-                console.log('fetchGroups: Group', g.name, '(id:', groupIdStr, ') is created by user and not left, adding');
-                allGroupsMap.set(groupIdStr, g);
-            });
-        }
-
-        // 6. Μετατροπή σε Group array και τελικό φιλτράρισμα
+        // 4. Μετατροπή σε Group array
         const groupsArray = Array.from(allGroupsMap.values());
-        
-        // Τελικό φιλτράρισμα: αφαίρεσε οποιαδήποτε group που έχει κάνει leave
-        const finalGroups = groupsArray.filter((g: any) => {
-            const groupIdStr = g.id.toString();
-            const wasLeft = leftGroupIds.has(groupIdStr);
-            if (wasLeft) {
-                console.log('fetchGroups: Final filter - removing group', g.name, '(id:', groupIdStr, ') because it was left');
-            }
-            return !wasLeft;
-        });
 
-        console.log('fetchGroups: Final groups count:', finalGroups.length, 'out of', groupsArray.length, 'before filtering');
-
-        if (finalGroups.length === 0) {
-            console.log('fetchGroups: No groups to return');
+        if (groupsArray.length === 0) {
             return [];
         }
 
-        return finalGroups.map((g: any) => ({
+        return groupsArray.map((g: any) => ({
             id: g.id.toString(),
             name: g.name,
             members: g.members,
             isActive: g.is_active || false,
             groupPassword: g.group_password,
-            groupNumber: g.group_number || g.id, // Use group_number from DB or fallback to id
             createdAt: new Date(g.created_at),
             createdBy: g.creator_name || 'Unknown',
         }));
@@ -1128,7 +1089,147 @@ export const joinGroup = async (groupPassword: string): Promise<Group | null> =>
 };
 
 /**
- * Αφαιρεί τον logged-in user από ένα group
+ * Ενημερώνει το creator_name σε όλα τα groups που έχει δημιουργήσει ο logged-in user
+ * @param newUserName - Το νέο όνομα του creator
+ * @returns true αν επιτυχής, false αν error
+ */
+export const updateGroupsCreatorName = async (newUserName: string): Promise<boolean> => {
+    try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+            console.error('No user found for updateGroupsCreatorName');
+            return false;
+        }
+
+        const { error } = await supabase
+            .from('groups')
+            .update({ creator_name: newUserName })
+            .eq('user_id', user.id);
+
+        if (error) {
+            console.error('Error updating groups creator_name:', error);
+            return false;
+        }
+
+        console.log('Successfully updated all groups with new creator_name:', newUserName);
+        return true;
+    } catch (error) {
+        console.error('Unexpected error in updateGroupsCreatorName:', error);
+        return false;
+    }
+};
+
+/**
+ * Ενημερώνει το όνομα και τον αριθμό των members ενός group
+ * @param groupId - Το ID του group (ως string)
+ * @param groupName - Το νέο όνομα του group
+ * @param activeUsers - Ο νέος αριθμός των active users
+ * @returns true αν επιτυχής, false αν error
+ */
+export const updateGroupNameAndMembers = async (
+    groupId: string,
+    groupName: string,
+    activeUsers: number
+): Promise<boolean> => {
+    try {
+        const groupIdNum = parseInt(groupId, 10);
+        if (isNaN(groupIdNum)) {
+            console.error('Invalid groupId:', groupId);
+            return false;
+        }
+
+        const { error } = await supabase
+            .from('groups')
+            .update({
+                name: groupName,
+                members: activeUsers,
+            })
+            .eq('id', groupIdNum);
+
+        if (error) {
+            console.error('Error updating group name and members:', error);
+            return false;
+        }
+
+        console.log('Successfully updated group name and members:', { groupId, groupName, activeUsers });
+        return true;
+    } catch (error) {
+        console.error('Unexpected error in updateGroupNameAndMembers:', error);
+        return false;
+    }
+};
+
+/**
+ * Ενημερώνει το user_name σε όλα τα expenses του logged-in user
+ * @param newUserName - Το νέο όνομα του user
+ * @returns true αν επιτυχής, false αν error
+ */
+export const updateExpensesUserName = async (newUserName: string): Promise<boolean> => {
+    try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+            console.error('No user found for updateExpensesUserName');
+            return false;
+        }
+
+        const { error } = await supabase
+            .from('expenses')
+            .update({ user_name: newUserName })
+            .eq('user_id', user.id);
+
+        if (error) {
+            console.error('Error updating expenses userName:', error);
+            return false;
+        }
+
+        console.log('Successfully updated all expenses with new userName:', newUserName);
+        return true;
+    } catch (error) {
+        console.error('Unexpected error in updateExpensesUserName:', error);
+        return false;
+    }
+};
+
+/**
+ * Ενημερώνει το group_id σε expenses που δεν έχουν group_id για τον logged-in user
+ * @param groupId - Το ID του group (ως string)
+ * @returns true αν επιτυχής, false αν error
+ */
+export const updateExpensesGroupId = async (groupId: string): Promise<boolean> => {
+    try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+            console.error('No user found for updateExpensesGroupId');
+            return false;
+        }
+
+        const groupIdNum = parseInt(groupId, 10);
+        if (isNaN(groupIdNum)) {
+            console.error('Invalid groupId:', groupId);
+            return false;
+        }
+
+        const { error } = await supabase
+            .from('expenses')
+            .update({ group_id: groupIdNum })
+            .eq('user_id', user.id)
+            .is('group_id', null); // Μόνο expenses που δεν έχουν group_id
+
+        if (error) {
+            console.error('Error updating expenses groupId:', error);
+            return false;
+        }
+
+        console.log('Successfully updated expenses with groupId:', groupId);
+        return true;
+    } catch (error) {
+        console.error('Unexpected error in updateExpensesGroupId:', error);
+        return false;
+    }
+};
+
+/**
+ * Αφήνει ένα group (set is_active = false στο group_members)
  * @param groupId - Το ID του group (ως string)
  * @returns true αν επιτυχής, false αν error
  */
@@ -1137,105 +1238,51 @@ export const leaveGroup = async (groupId: string): Promise<boolean> => {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
             console.error('No user found for leaveGroup');
-            alert('No user found. Please log in again.');
             return false;
         }
 
-        console.log('leaveGroup: Removing user', user.id, 'from group', groupId);
-
-        // Μετατροπή string σε number για το query
         const groupIdNum = parseInt(groupId, 10);
         if (isNaN(groupIdNum)) {
-            console.error('leaveGroup: Invalid groupId:', groupId);
+            console.error('Invalid groupId:', groupId);
             return false;
         }
 
-        // 1. Ελέγχουμε αν υπάρχει record στο group_members
-        const { data: existingMember } = await supabase
+        console.log('leaveGroup: Leaving group:', groupId);
+
+        // Set is_active = false στο group_members
+        const { error } = await supabase
             .from('group_members')
-            .select('id, is_active')
+            .update({ is_active: false })
             .eq('group_id', groupIdNum)
-            .eq('user_id', user.id)
-            .maybeSingle();
+            .eq('user_id', user.id);
 
-        if (existingMember) {
-            // Αν υπάρχει record, κάνουμε update το is_active σε false
-            console.log('leaveGroup: Found existing member record, updating is_active to false');
-            const { error: memberError } = await supabase
-                .from('group_members')
-                .update({ is_active: false })
-                .eq('id', existingMember.id);
-
-            if (memberError) {
-                console.error('leaveGroup: Error updating group_members:', memberError);
-            } else {
-                console.log('leaveGroup: Successfully updated member record to is_active=false');
-            }
-        } else {
-            // Αν δεν υπάρχει record, μπορεί να είναι creator
-            // Προσθέτουμε record με is_active=false για να σηματοδοτήσουμε ότι έχει κάνει leave
-            console.log('leaveGroup: No existing member record, inserting new record with is_active=false');
-            const { error: insertError } = await supabase
-                .from('group_members')
-                .insert({
-                    group_id: groupIdNum,
-                    user_id: user.id,
-                    is_active: false,
-                    joined_at: new Date().toISOString(),
-                });
-
-            if (insertError) {
-                console.error('leaveGroup: Error inserting group_members record:', insertError);
-                // Continue even if this fails
-            } else {
-                console.log('leaveGroup: Successfully inserted member record with is_active=false');
-            }
+        if (error) {
+            console.error('Error leaving group:', error);
+            console.error('Error details:', {
+                message: error.message,
+                code: error.code,
+                details: error.details,
+                hint: error.hint
+            });
+            return false;
         }
 
-        // 2. Διαγραφή των expenses του user από αυτό το group
-        console.log('leaveGroup: Deleting user expenses from group', groupIdNum);
-        const { data: deletedExpenses, error: expensesError } = await supabase
+        // Διέγραψε τα expenses του user από το group
+        const { error: deleteError } = await supabase
             .from('expenses')
             .delete()
             .eq('user_id', user.id)
-            .eq('group_id', groupIdNum)
-            .select();
+            .eq('group_id', groupIdNum);
 
-        if (expensesError) {
-            console.error('leaveGroup: Error deleting expenses:', expensesError);
-            // Continue even if this fails
-        } else {
-            const deletedCount = deletedExpenses?.length || 0;
-            console.log('leaveGroup: Successfully deleted', deletedCount, 'expenses from group');
+        if (deleteError) {
+            console.error('Error deleting expenses when leaving group:', deleteError);
+            // Δεν είναι fatal error - το group leave ήταν επιτυχές
         }
 
-        // 3. Ενημέρωσε το group_data να μην έχει groupName (αν το group που αφήνει είναι το selected)
-        const currentGroupData = await fetchGroupData();
-        if (currentGroupData && currentGroupData.groupName) {
-            // Βρες το group για να δεις αν είναι το ίδιο
-            const { data: groupData } = await supabase
-                .from('groups')
-                .select('name')
-                .eq('id', groupIdNum)
-                .single();
-
-            if (groupData && groupData.name === currentGroupData.groupName) {
-                // Ενημέρωσε το group_data να καθαρίσει το groupName
-                await upsertGroupData({
-                    ...currentGroupData,
-                    groupName: '',
-                    activeUsers: 10,
-                    totalGroupExpenses: 0.00,
-                    userExpenses: 0.00,
-                });
-            }
-        }
-
-        console.log('leaveGroup: Successfully left group!');
+        console.log('Successfully left group:', groupId);
         return true;
     } catch (error) {
         console.error('Unexpected error in leaveGroup:', error);
-        alert('An unexpected error occurred while leaving the group. Please try again.');
         return false;
     }
 };

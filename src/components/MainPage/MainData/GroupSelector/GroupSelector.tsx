@@ -5,24 +5,20 @@ import CustomButton from "../../../Buttons/CustomButton";
 import CreateGroupModal from "./Modals/CreateGroupModal";
 import JoinGroupModal from "./Modals/JoinGroupModal";
 import LeaveGroupModal from "./Modals/LeaveGroupModal";
+import { Group } from "../../../../types/types";
 
 const GroupSelector = () => {
     const {
         groups,
         selectedGroup,
-        groupData,
         createNewGroup,
         selectGroup,
-        loadGroups,
-        joinGroup,
-        leaveGroup,
+        loadGroups
     } = useAppContext();
 
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showJoinModal, setShowJoinModal] = useState(false);
     const [showLeaveModal, setShowLeaveModal] = useState(false);
-
-    const MAX_GROUPS = 5;
 
     // Φόρτωσε τα groups όταν mount το component
     useEffect(() => {
@@ -34,16 +30,16 @@ const GroupSelector = () => {
         setShowCreateModal(false);
     };
 
-    const handleJoinGroup = async (code: string) => {
-        // ✅ Ενημέρωση: Καλεί το joinGroup από AppContext
-        await joinGroup(code);
-        setShowJoinModal(false);
+    const handleJoinGroup = (code: string) => {
+        // TODO: Call API
+
+        alert('You joined the group!'); 
     };
 
-    const handleLeaveGroup = async () => {
+    const handleLeaveGroup = () => {
         if (selectedGroup) {
-            await leaveGroup(selectedGroup.id);
-            setShowLeaveModal(false);
+            // TODO: Call API
+            alert('You left the group!');
         };
     };
 
@@ -61,22 +57,11 @@ const GroupSelector = () => {
                     My Groups
                 </h1>
 
-                <div className="flex gap-2 items-center">
-                    <span className="text-sm text-gray-500">
-                        {groups.length} / {MAX_GROUPS} groups
-                    </span>
+                <div className="flex gap-2">
                     <CustomButton
                         color="green"
                         size="sm"
-                        onClick={() => {
-                            // Έλεγχος για name και nickname πριν ανοίξει το modal
-                            if (!groupData.userName && !groupData.nicknameUser) {
-                                alert('Παρακαλώ εισάγετε Name ή Nickname πριν δημιουργήσετε ένα group.');
-                                return;
-                            }
-                            setShowCreateModal(true);
-                        }}
-                        disabled={groups.length >= MAX_GROUPS}
+                        onClick={() => setShowCreateModal(true)}
                     >
                         + Create Group
                     </CustomButton>
@@ -99,7 +84,7 @@ const GroupSelector = () => {
                         <p>No groups yet. Create your first group!</p>
                     </div>
                 ) : (
-                    groups.map((group)=> (
+                    groups.map((group: Group) => (
                         <div
                             key={group.id}
                             onClick={(e) => {
@@ -115,56 +100,39 @@ const GroupSelector = () => {
                             }`} 
                         >
                             <div className="flex items-center justify-between">
-                                <div className="flex flex-col gap-2 flex-1">
-                                    {/* Top row: Name and badges */}
-                                    <div className="flex items-center gap-3">
-                                        <div className={`
-                                            w-3 h-3 rounded-full
-                                            ${selectedGroup?.id === group.id ? 'bg-blue-500' : 'bg-gray-300'}
-                                        `}></div>
-                                        <span className={`font-semibold ${selectedGroup?.id === group.id ? 'text-blue-700' : 'text-gray-700'}`}>
-                                            {group.name}
-                                        </span>
-                                        <span className="text-sm text-gray-500">
-                                            ({group.members} members)
-                                        </span>
-                                        {selectedGroup?.id === group.id && (
-                                            <span className="text-xs bg-blue-100 text-green-600 px-2 py-1 rounded-full">
-                                                Active
-                                            </span>
-                                        )}
-                                    </div>
-                                    
-                                    {/* Bottom row: Date and Created by */}
-                                    <div className="flex items-center gap-4 text-xs text-gray-500 ml-6">
-                                        {group.createdAt && (
-                                            <span className="flex items-center gap-1">
-                                                📅 {new Date(group.createdAt).toLocaleDateString('el-GR', {
-                                                    year: 'numeric',
-                                                    month: 'short',
-                                                    day: 'numeric'
-                                                })}
-                                            </span>
-                                        )}
-                                        {group.createdBy && (
-                                            <span className="flex items-center gap-1">
-                                                👤 Created by: {group.createdBy}
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-                                
-                                {selectedGroup?.id === group.id && (
-                                    <CustomButton
-                                        color="red"
-                                        size="sm"
-                                        onClick={() => {
-                                            setShowLeaveModal(true);
-                                        }}
-                                    >
-                                        ← Leave
-                                    </CustomButton>
+                            <div className="flex items-center gap-3">
+                                <div className={`
+                                w-3 h-3 rounded-full
+                                ${selectedGroup?.id === group.id ? 'bg-blue-500' : 'bg-gray-300'}
+                                `}></div>
+                                <span className={`font-semibold ${selectedGroup?.id === group.id  ? 'text-blue-700' : 'text-gray-700'}`}>
+                                {group.name}
+                                </span>
+                                <span className={`font-semibold ${selectedGroup?.id === group.id  ? 'text-blue-700' : 'text-gray-700'}`}>
+                                ({group.members} members )
+                                {group.groupNumber && (
+                                    <span className="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded">
+                                        #{group.groupNumber}
+                                    </span>
                                 )}
+                                </span>
+                                {selectedGroup?.id === group.id && (
+                                <span className="text-xs bg-blue-100 text-green-600 px-2 py-1 rounded-full">
+                                    Active
+                                </span>
+                                )}
+                            </div>
+                            {selectedGroup?.id === group.id  && (
+                                <CustomButton
+                                    color="red"
+                                    size="sm"
+                                    onClick={() => {
+                                        setShowLeaveModal(true);
+                                    }}
+                                >
+                                    ← Leave
+                                </CustomButton>
+                            )}
                             </div>
                             
                         </div>
@@ -179,8 +147,6 @@ const GroupSelector = () => {
             isOpen={showCreateModal}
             onClose={() => setShowCreateModal(false)}
             onCreate={handleCreateGroup}
-            currentGroupsCount={groups.length}
-            maxGroups={5}
         />
 
         <JoinGroupModal
