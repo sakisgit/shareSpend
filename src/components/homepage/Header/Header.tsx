@@ -1,26 +1,20 @@
-
 import NavBar from "../../NavBar/NavBar";
 import { Link } from "react-router-dom";
 
-const Header = ({NavBarComponent= NavBar}) => {
+const Header = ({ NavBarComponent = NavBar }) => {
   return (
-    <header className="flex flex-col md:flex-row items-center justify-between p-4 bg-blue-600 text-white">
-      {/* Logo + Brand */}
-      <Link 
-        className="flex items-center mb-4 md:mb-0"
-        to='/'
-      >
-        <img
-          src="/assets/logo/logo-dark.svg"
-          alt="ShareSpend"
-          className="h-16 md:h-20 w-auto"
-        />
-      </Link>
+    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200/80">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        {/* Logo */}
+        <Link to="/" className="-ml-1.5 flex items-center shrink-0" aria-label="ShareSpend home">
+          <img src="/assets/logo/logo-light.svg" alt="ShareSpend" className="h-11 w-auto" />
+        </Link>
 
-       {/* Dynamic Navigation */}
-      <NavBarComponent />
+        {/* Page-specific navigation */}
+        <NavBarComponent />
+      </div>
     </header>
-  )
-}
+  );
+};
 
 export default Header;
