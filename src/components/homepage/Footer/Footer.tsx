@@ -11,9 +11,7 @@ const Footer: React.FC = () => {
           {/* Brand + short description */}
           <div className="md:w-1/3">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-md bg-blue-600 flex items-center justify-center text-white font-bold">
-                S$
-              </div>
+              <img src="/assets/logo/icon.svg" alt="" className="w-10 h-10" />
               <span className="text-lg font-semibold">ShareSpend</span>
             </div>
             <p className="text-sm text-gray-400">
