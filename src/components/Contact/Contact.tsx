@@ -4,9 +4,9 @@ import Header from "../homepage/Header/Header";
 
 const ContactPage: React.FC = () => {
   return (
-    <>
+    <div className="min-h-screen flex flex-col bg-gray-50">
         <Header/>
-        <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4 py-12">
+        <main className="flex-1 flex flex-col items-center justify-center px-4 py-12">
         <div className="max-w-3xl w-full bg-white shadow-xl rounded-2xl p-10">
             <h1 className="text-4xl font-bold text-gray-900 mb-3 text-center">
             Contact Us
@@ -61,9 +61,9 @@ const ContactPage: React.FC = () => {
             <p>or reach us at <a href="mailto:support@sharespend.com" className="text-blue-600 hover:underline">support@sharespend.com</a></p>
             </div>
         </div>
-        </div>
+        </main>
         <Footer/>
-    </>
+    </div>
   );
 };
 

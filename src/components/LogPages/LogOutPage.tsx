@@ -74,8 +74,8 @@ const LogOutPage = () => {
     }
 
   return (
-    <>
-        <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 text-center">
+    <div className="min-h-screen flex flex-col bg-gray-50">
+        <main className="flex-1 flex flex-col items-center justify-center px-4 py-12 text-center">
             <div className="bg-white shadow-md rounded-2xl p-10 max-w-md w-full">
                 <h1 className="text-4xl font-bold text-blue-600 mb-4">
                     Welcome to ShareSpend
@@ -87,10 +87,10 @@ const LogOutPage = () => {
                     <LogInBtn onClick={() => navigate('/loginpage')}/>
 
             </div>
-        </div>
+        </main>
 
         <Footer/>
-    </>
+    </div>
   )
 }
 
