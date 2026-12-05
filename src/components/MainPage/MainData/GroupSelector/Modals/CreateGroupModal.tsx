@@ -1,141 +1,92 @@
-
-import { useState } from "react";
-import CustomButton from "../../../../Buttons/CustomButton";
+import { useState, type FormEvent } from "react";
+import { Button, Modal, inputClass, labelClass } from "../../ui";
 
 interface CreateGroupModalProps {
-    isOpen:boolean,
-    onClose: () => void,
-    onCreate: (groupName: string, activeUsers: number) => void;
-    currentGroupsCount?: number;
-    maxGroups?: number; 
-};
+  isOpen: boolean;
+  onClose: () => void;
+  onCreate: (groupName: string, activeUsers: number) => void;
+  currentGroupsCount?: number;
+  maxGroups?: number;
+}
 
-const CreateGroupModal = ({
-    isOpen,
-    onClose,
-    onCreate,
-    currentGroupsCount = 0, // ✅ Προσθήκη default values
-    maxGroups = 5 // ✅ Προσθήκη default values
-}: CreateGroupModalProps) => {
-    const [groupName, setGroupName] = useState('');
-    const [activeUsers, setActiveUsers] = useState(2); 
+const CreateGroupModal = ({ isOpen, onClose, onCreate, currentGroupsCount = 0, maxGroups = 5 }: CreateGroupModalProps) => {
+  const [groupName, setGroupName] = useState("");
+  const [members, setMembers] = useState(2);
 
-    if(!isOpen) return null;
+  if (!isOpen) return null;
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
+  const limitReached = currentGroupsCount >= maxGroups;
 
-        if(groupName.trim()) {
-            onCreate(groupName.trim(),activeUsers);
-            setGroupName('');
-            setActiveUsers(2);
-            onClose();
-        };
-    };
+  const close = () => {
+    setGroupName("");
+    setMembers(2);
+    onClose();
+  };
 
-    // Handle button click (όταν κάνει click στο Create button)
-    const handleButtonClick = () => {
-        // ✅ ΕΛΕΓΧΟΣ ΠΡΩΤΑ - πριν τα άλλα
-        if (currentGroupsCount >= maxGroups) {
-            alert(`You have reached the maximum limit of ${maxGroups} groups.`);
-            return;
-        }
-        
-        // ✅ Μετά έλεγξε τα άλλα
-        if (groupName.trim() && activeUsers >= 2 && activeUsers <= 10) {
-            onCreate(groupName.trim(), activeUsers);
-            setGroupName('');
-            setActiveUsers(2);
-            onClose();
-        };
-    };
-
-    const handleClose = () => {
-        if(window.confirm('Are you sure?')){
-            setGroupName('');
-            setActiveUsers(2);
-            onClose();
-        };
-    };
-
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const name = groupName.trim();
+    if (!name || limitReached || members < 2 || members > 10) return;
+    onCreate(name, members);
+    close();
+  };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
-            <h2 className="text-xl font-bold mb-4 text-gray-800">
-                Create New Group
-            </h2>
+    <Modal title="Create a new group" onClose={close}>
+      {limitReached ? (
+        <p className="mb-4 px-4 py-3 rounded-xl bg-red-50 ring-1 ring-red-200 text-sm text-red-700">
+          You have reached the maximum of {maxGroups} groups. Leave a group to create a new one.
+        </p>
+      ) : (
+        currentGroupsCount >= maxGroups - 1 && (
+          <p className="mb-4 px-4 py-3 rounded-xl bg-yellow-50 ring-1 ring-yellow-200 text-sm text-yellow-800">
+            You have {currentGroupsCount} groups. The limit is {maxGroups}.
+          </p>
+        )
+      )}
 
-            {/* Προσθήκη warning message */}
-            {currentGroupsCount >= maxGroups - 1 && (
-                <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                    <p className="text-sm text-yellow-800">
-                        ⚠️ You have {currentGroupsCount} groups. Maximum limit: {maxGroups}
-                    </p>
-                </div>
-            )}
-
-            <form onSubmit={handleSubmit}>
-                <div className="mb-4">
-                    <label className="block mb-2 font-semibold text-gray-700">
-                        Group Name
-                    </label>
-
-                    <input
-                        type="text"
-                        value={groupName}
-                        placeholder="Enter group name"
-                        className="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        onChange={(e)=> setGroupName(e.target.value)}
-                        required
-                        autoFocus
-                    />
-                </div>
-
-                <div className="mb-4">
-                    <label className="block mb-2 font-semibold text-gray-700">
-                        Number of Members
-                    </label>
-                    <input
-                        type="number"
-                        min="2"
-                        max="10"
-                        value={activeUsers}
-                        onChange={(e) => {
-                            const value = parseInt(e.target.value) || 2;
-                            if (value >= 2 && value <= 10) {
-                            setActiveUsers(value);
-                            }
-                        }}
-                        className="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        required
-                    />
-                    <p className="text-sm text-gray-500 mt-1">
-                        Between 2 and 10 members
-                    </p>
-                </div>
-
-                <div className="flex gap-2 justify-end">
-                    <CustomButton
-                        color='red'
-                        size="sm"
-                        onClick={handleClose}
-                    >
-                       Cancel
-                    </CustomButton>
-
-                    <CustomButton
-                        color='blue'
-                        size="sm"
-                        onClick={handleButtonClick}
-                    >
-                       Create Group
-                    </CustomButton>
-                </div>
-
-            </form>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="new-group-name" className={labelClass}>
+            Group name
+          </label>
+          <input
+            id="new-group-name"
+            type="text"
+            value={groupName}
+            onChange={(e) => setGroupName(e.target.value)}
+            placeholder="e.g. Summer trip"
+            maxLength={18}
+            required
+            autoFocus
+            className={inputClass}
+          />
         </div>
-    </div>
+
+        <div>
+          <span className={labelClass}>Number of members</span>
+          <div className="flex items-center gap-3">
+            <Button variant="secondary" onClick={() => setMembers((m) => Math.max(2, m - 1))} disabled={members <= 2} title="Fewer members">
+              −
+            </Button>
+            <span className="w-12 text-center text-xl font-bold tabular-nums text-gray-900">{members}</span>
+            <Button variant="secondary" onClick={() => setMembers((m) => Math.min(10, m + 1))} disabled={members >= 10} title="More members">
+              +
+            </Button>
+            <span className="text-sm text-gray-500">2 – 10 people</span>
+          </div>
+        </div>
+
+        <div className="pt-2 flex justify-end gap-2">
+          <Button variant="ghost" onClick={close}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={!groupName.trim() || limitReached}>
+            Create group
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 };
 

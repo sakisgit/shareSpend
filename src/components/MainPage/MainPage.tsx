@@ -6,7 +6,7 @@ import MainData from "./MainData/MainData";
 
 const MainPage = () => {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-gray-50">
       <Header NavBarComponent={MainNavBar}/>
       <main className="flex-1">
         <MainData/>

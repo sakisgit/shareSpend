@@ -1,170 +1,136 @@
-
 import { useState, useEffect } from "react";
 import { useAppContext } from "../../../../contexts/AppContext";
-import CustomButton from "../../../Buttons/CustomButton";
 import CreateGroupModal from "./Modals/CreateGroupModal";
 import JoinGroupModal from "./Modals/JoinGroupModal";
 import LeaveGroupModal from "./Modals/LeaveGroupModal";
 import { Group } from "../../../../types/types";
+import { Button } from "../ui";
+
+const MAX_GROUPS = 5;
 
 const GroupSelector = () => {
-    const {
-        groups,
-        selectedGroup,
-        createNewGroup,
-        selectGroup,
-        loadGroups
-    } = useAppContext();
+  const { groups, selectedGroup, createNewGroup, selectGroup, loadGroups, joinGroup, leaveGroup } = useAppContext();
 
-    const [showCreateModal, setShowCreateModal] = useState(false);
-    const [showJoinModal, setShowJoinModal] = useState(false);
-    const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showJoinModal, setShowJoinModal] = useState(false);
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
 
-    // Φόρτωσε τα groups όταν mount το component
-    useEffect(() => {
-        loadGroups();
-    }, []);
+  // Load the user's groups once
+  useEffect(() => {
+    loadGroups();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    const handleCreateGroup = async (groupName: string, activeUsers: number) => {
-        await createNewGroup(groupName, activeUsers);
-        setShowCreateModal(false);
-    };
+  const handleCreateGroup = async (groupName: string, members: number) => {
+    await createNewGroup(groupName, members);
+  };
 
-    const handleJoinGroup = (code: string) => {
-        // TODO: Call API
+  const handleJoinGroup = async (code: string) => {
+    await joinGroup(code);
+  };
 
-        alert('You joined the group!'); 
-    };
+  const handleLeaveGroup = async () => {
+    if (selectedGroup) await leaveGroup(selectedGroup.id);
+  };
 
-    const handleLeaveGroup = () => {
-        if (selectedGroup) {
-            // TODO: Call API
-            alert('You left the group!');
-        };
-    };
-
-    const handleSelectGroup = (groupId: string) => {
-        selectGroup(groupId);
-    };
-  
   return (
-    <div className="container mx-auto p-6">
-        <div className="bg-white p-6 rounded-lg shadow-2xl">
-
-             {/* Header */}
-             <div className="flex items-center justify-between mb-4">
-                <h1 className="text-2xl font-bold text-gray-800">
-                    My Groups
-                </h1>
-
-                <div className="flex gap-2">
-                    <CustomButton
-                        color="green"
-                        size="sm"
-                        onClick={() => setShowCreateModal(true)}
-                    >
-                        + Create Group
-                    </CustomButton>
-
-                    <CustomButton
-                        color="blue"
-                        size="sm"
-                        onClick={()=>setShowJoinModal(true)}
-                    >
-                        → Join Group
-                    </CustomButton>
-
-                </div>
-             </div>
-
-             {/* Groups List */}
-             <div className="space-y-2">
-                {groups.length===0 ? (
-                    <div className="text-center text-gray-400 py-8">
-                        <p>No groups yet. Create your first group!</p>
-                    </div>
-                ) : (
-                    groups.map((group: Group) => (
-                        <div
-                            key={group.id}
-                            onClick={(e) => {
-                                if ((e.target as HTMLElement).closest('button')) {
-                                    return;
-                                }
-                                handleSelectGroup(group.id);
-                            }} 
-                            className={`p-4 rounded-lg cursor-pointer transition-all 
-                                ${selectedGroup?.id === group.id
-                                ? 'bg-blue-50 border-2 border-blue-500 shadow-md' 
-                                : 'bg-gray-50 border-2 border-transparent hover:bg-gray-100'
-                            }`} 
-                        >
-                            <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className={`
-                                w-3 h-3 rounded-full
-                                ${selectedGroup?.id === group.id ? 'bg-blue-500' : 'bg-gray-300'}
-                                `}></div>
-                                <span className={`font-semibold ${selectedGroup?.id === group.id  ? 'text-blue-700' : 'text-gray-700'}`}>
-                                {group.name}
-                                </span>
-                                <span className={`font-semibold ${selectedGroup?.id === group.id  ? 'text-blue-700' : 'text-gray-700'}`}>
-                                ({group.members} members )
-                                {group.groupNumber && (
-                                    <span className="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded">
-                                        #{group.groupNumber}
-                                    </span>
-                                )}
-                                </span>
-                                {selectedGroup?.id === group.id && (
-                                <span className="text-xs bg-blue-100 text-green-600 px-2 py-1 rounded-full">
-                                    Active
-                                </span>
-                                )}
-                            </div>
-                            {selectedGroup?.id === group.id  && (
-                                <CustomButton
-                                    color="red"
-                                    size="sm"
-                                    onClick={() => {
-                                        setShowLeaveModal(true);
-                                    }}
-                                >
-                                    ← Leave
-                                </CustomButton>
-                            )}
-                            </div>
-                            
-                        </div>
-                    ))
-                )}
-             </div>
-
+    <div>
+      {/* Page header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">My group</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-gray-900">
+            {selectedGroup ? selectedGroup.name : "Your groups"}
+          </h1>
+          {selectedGroup && (
+            <p className="mt-1 text-sm text-gray-500">
+              {selectedGroup.members} members
+              {selectedGroup.groupNumber ? ` · #${selectedGroup.groupNumber}` : ""}
+            </p>
+          )}
         </div>
 
-        {/* Modals */}
-        <CreateGroupModal
-            isOpen={showCreateModal}
-            onClose={() => setShowCreateModal(false)}
-            onCreate={handleCreateGroup}
-        />
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => setShowJoinModal(true)}>
+            Join group
+          </Button>
+          <Button onClick={() => setShowCreateModal(true)}>
+            <span aria-hidden="true">+</span> New group
+          </Button>
+        </div>
+      </div>
 
-        <JoinGroupModal
-            isOpen={showJoinModal}
-            onClose={()=> setShowJoinModal(false)}
-            onJoin={handleJoinGroup}
-        />
+      {/* Groups */}
+      {groups.length === 0 ? (
+        <div className="mt-6 rounded-2xl border-2 border-dashed border-gray-300 bg-white px-6 py-12 text-center">
+          <img src="/assets/unDrawImages/undraw_selecting-team_zehd.png" alt="" className="mx-auto h-32 object-contain" />
+          <h2 className="mt-4 text-lg font-semibold text-gray-900">No groups yet</h2>
+          <p className="mt-1 text-gray-600">Create a group for your trip or flat, or join one with its password.</p>
+          <div className="mt-6 flex justify-center gap-2">
+            <Button variant="secondary" onClick={() => setShowJoinModal(true)}>
+              Join group
+            </Button>
+            <Button onClick={() => setShowCreateModal(true)}>+ New group</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          {groups.map((group: Group) => {
+            const active = selectedGroup?.id === group.id;
+            return (
+              <button
+                key={group.id}
+                type="button"
+                onClick={() => !active && selectGroup(group.id)}
+                aria-pressed={active}
+                className={`shrink-0 flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-xl text-sm font-medium transition ${
+                  active
+                    ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
+                    : "bg-white text-gray-700 ring-1 ring-gray-200 hover:ring-blue-300 hover:text-gray-900"
+                }`}
+              >
+                <span
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
+                    active ? "bg-white/20 text-white" : "bg-blue-50 text-blue-700"
+                  }`}
+                >
+                  {group.name.charAt(0).toUpperCase()}
+                </span>
+                {group.name}
+                <span className={active ? "text-blue-100" : "text-gray-400"}>· {group.members}</span>
+              </button>
+            );
+          })}
 
-        <LeaveGroupModal
-            isOpen={showLeaveModal}
-            onClose= {()=> {
-                setShowLeaveModal(false);
-            }}  
-            onLeave={handleLeaveGroup}
-            groupName={selectedGroup?.name || ''}
-        />
+          {selectedGroup && (
+            <button
+              type="button"
+              onClick={() => setShowLeaveModal(true)}
+              className="shrink-0 ml-auto px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 transition"
+            >
+              Leave group
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Modals */}
+      <CreateGroupModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onCreate={handleCreateGroup}
+        currentGroupsCount={groups.length}
+        maxGroups={MAX_GROUPS}
+      />
+      <JoinGroupModal isOpen={showJoinModal} onClose={() => setShowJoinModal(false)} onJoin={handleJoinGroup} />
+      <LeaveGroupModal
+        isOpen={showLeaveModal}
+        onClose={() => setShowLeaveModal(false)}
+        onLeave={handleLeaveGroup}
+        groupName={selectedGroup?.name || ""}
+      />
     </div>
-  )
-}
+  );
+};
 
 export default GroupSelector;

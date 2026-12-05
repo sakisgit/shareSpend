@@ -1,65 +1,40 @@
-
-import { useState } from "react";
-import CustomButton from "../../../../Buttons/CustomButton";
+import { Button, Modal } from "../../ui";
 
 interface LeaveGroupModalProps {
-    isOpen:boolean,
-    onClose: () => void;
-    onLeave: () => void;
-    groupName: string
-};
+  isOpen: boolean;
+  onClose: () => void;
+  onLeave: () => void;
+  groupName: string;
+}
 
-const LeaveGroupModal = ({
-    isOpen,
-    groupName,
-    onLeave,
-    onClose
-}: LeaveGroupModalProps) => {
-
-    if(!isOpen) return null;
-
-    const handleLeave = () => {
-        onLeave();
-        onClose();
-    };
+const LeaveGroupModal = ({ isOpen, groupName, onLeave, onClose }: LeaveGroupModalProps) => {
+  if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
-            <h2 className="text-xl font-bold mb-4 text-gray-800">
-                    Leave Group
-            </h2>
+    <Modal title="Leave group?" onClose={onClose}>
+      <p className="text-gray-700">
+        Are you sure you want to leave <strong className="text-gray-900">“{groupName}”</strong>?
+      </p>
+      <p className="mt-2 text-sm text-gray-500">
+        You will lose access to the group's expenses and your own expenses in it will be deleted. This can't be undone.
+      </p>
 
-            <div className="mb-6">
-                <p className="text-gray-700 mb-2">
-                    Are you sure you want to leave <strong className="text-blue-600">"{groupName}"</strong>?
-                </p>
-                <p className="text-sm text-gray-500">
-                    You will lose access to all group expenses and data. This action cannot be undone.
-                </p>
-            </div>
-
-            <div className="flex gap-2 justify-end">
-                <CustomButton
-                    color='red'
-                    size='sm'
-                    onClick={onClose}
-                >   
-                    Cancel
-                </CustomButton>
-
-                <CustomButton
-                    color="gray"
-                    size="sm"
-                    onClick={handleLeave}
-                >
-                    Leave Group
-                </CustomButton>
-            </div>
-
-        </div>
-    </div>
-  )
-}
+      <div className="mt-6 flex justify-end gap-2">
+        <Button variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          variant="dangerSolid"
+          onClick={() => {
+            onLeave();
+            onClose();
+          }}
+        >
+          Leave group
+        </Button>
+      </div>
+    </Modal>
+  );
+};
 
 export default LeaveGroupModal;

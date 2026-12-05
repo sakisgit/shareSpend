@@ -1,4 +1,3 @@
-
 import { useAppContext } from "../../../contexts/AppContext";
 import GroupDetails from "./GroupDetails";
 import AddExpense from "./AddExpense";
@@ -7,32 +6,28 @@ import BalanceSummary from "./BalanceSummary";
 import GroupSelector from "./GroupSelector/GroupSelector";
 
 const MainData = () => {
-  const { addExpense } = useAppContext();
+  const { addExpense, selectedGroup } = useAppContext();
 
   return (
-    <>    
-        {/* Top section Group Information/Selector*/}
-        <GroupSelector/>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+      {/* Title, group switcher, create/join */}
+      <GroupSelector />
 
-        {/* section Group Details */}
-        <GroupDetails/>
+      {/* Balances and expenses only make sense inside a group */}
+      {selectedGroup && (
+        <>
+          <BalanceSummary />
 
-        <div className="container mx-auto p-6">
-            {/* Main middle section with two columns */}
-            <div className="flex flex-col md:flex-row gap-8">
-                {/* Left div - Add Expenses */}
-                <AddExpense onAddExpense={addExpense}/>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start">
+            <AddExpense onAddExpense={addExpense} />
+            <ExpenseList />
+          </div>
+        </>
+      )}
 
-                {/* Right div - Expenses List */}
-                <ExpenseList />
-            </div>
-        </div>
-        
-        <div className="container mx-auto p-6">
-            {/* Bottom section for totals */}
-            <BalanceSummary/>
-        </div>
-    </>
+      {/* Profile & group info */}
+      <GroupDetails />
+    </div>
   );
 };
 

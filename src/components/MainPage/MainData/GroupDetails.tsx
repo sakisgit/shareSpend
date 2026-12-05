@@ -1,339 +1,250 @@
-
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useAppContext } from "../../../contexts/AppContext";
-import CustomButton from "../../Buttons/CustomButton";
+import type { GroupData } from "../../../types/types";
+import { Button, Card, formatEuro, inputClass, labelClass } from "./ui";
 
+const Field = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div>
+    <dt className="text-xs font-medium uppercase tracking-wider text-gray-500">{label}</dt>
+    <dd className="mt-1 text-gray-900 font-medium break-words">{children}</dd>
+  </div>
+);
 
 const GroupDetails = () => {
-    const [isVisible, setIsVisible] = useState(false);
-    const [isEditMode, setIsEditMode] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [snapshot, setSnapshot] = useState<GroupData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-    const {
-        groupData, 
-        selectedGroup,
-        updateGroupData,
-        saveGroupDataImmediately,
-        resetAll,
-        groups
-    } = useAppContext();
+  const { groupData, selectedGroup, updateGroupData, saveGroupDataImmediately, resetAll, groups } = useAppContext();
 
-    const toggleVisibility = () => {
-        setIsVisible(!isVisible);
+  const hasValidGroup =
+    selectedGroup !== null && groupData.groupName !== "" && groups.some((g) => g.id === selectedGroup.id);
+
+  const startEditing = () => {
+    setSnapshot({ ...groupData });
+    setError(null);
+    setIsEditMode(true);
+    setIsOpen(true);
+  };
+
+  // Edits go straight into the shared state, so cancelling restores the snapshot
+  const handleCancel = () => {
+    if (snapshot) updateGroupData(snapshot);
+    setError(null);
+    setIsEditMode(false);
+  };
+
+  const handleSave = async () => {
+    setError(null);
+    const activeUsers = Number(groupData.activeUsers);
+
+    if (!groupData.userName?.trim()) return setError("Please enter your name.");
+    if (groupData.userName.length > 28) return setError("Your name can be up to 28 characters.");
+    if (groupData.nicknameUser.length > 12) return setError("The nickname can be up to 12 characters.");
+    if (groupData.groupName.length > 18) return setError("The group name can be up to 18 characters.");
+    if (isNaN(activeUsers) || activeUsers < 2 || activeUsers > 10)
+      return setError("The number of members must be between 2 and 10.");
+
+    // Only send fields that have a value, so empty ones keep what is stored
+    const dataToSave: Partial<GroupData> = {
+      ...(groupData.userName.trim() && { userName: groupData.userName }),
+      ...(groupData.nicknameUser.trim() && { nicknameUser: groupData.nicknameUser }),
+      ...(groupData.groupName.trim() && { groupName: groupData.groupName }),
+      activeUsers: activeUsers || 10,
+      totalGroupExpenses: groupData.totalGroupExpenses ?? 0,
+      totalPaid: groupData.totalPaid ?? 0,
+      userExpenses: groupData.userExpenses ?? 0,
     };
 
-     // Function για να μπεις σε edit mode
-    const handleChange = () => {
-        setIsEditMode(true);
-    };
+    setSaving(true);
+    try {
+      updateGroupData({ ...groupData, ...dataToSave });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await saveGroupDataImmediately(dataToSave);
+      setIsEditMode(false);
+    } catch (err) {
+      console.error("Error saving data:", err);
+      setError("Couldn't save your changes. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    // Function για να αποθηκεύσεις τις αλλαγές
-    const handleSave = () => {
-        // Εδώ κάνεις validation
-        if(!groupData.userName || groupData.userName.length === 0){
-            alert('Please enter user name');
-            return;
-        }
+  const handleInputChange = (field: keyof GroupData, value: string) => {
+    if (field === "activeUsers") {
+      updateGroupData({ activeUsers: parseInt(value) || 2 });
+    } else {
+      updateGroupData({ [field]: value });
+    }
+  };
 
-        if(groupData.userName.length>28){
-            alert('User name must be max 28 characters!');
-            return;
-        };
-        if ( groupData.nicknameUser.length>12) {
-            alert('Nick name must be max 12 characters!');
-            return;
-        };
+  const handleResetAll = async () => {
+    if (window.confirm("Reset all your data? This clears your profile, the group info and all expenses.")) {
+      await resetAll();
+      setIsEditMode(false);
+    }
+  };
 
-        if (groupData.groupName.length>18){
-            alert('Group name must be max 18 characters!');
-            return;
-        };
-
-    
-        // ✅ Validation για activeUsers - convert to number
-        const activeUsersNum = typeof groupData.activeUsers === 'string' 
-            ? parseInt(groupData.activeUsers) 
-            : groupData.activeUsers;
-        
-        if(!groupData.activeUsers || isNaN(activeUsersNum) || activeUsersNum < 2 || activeUsersNum > 10){
-            alert('The number of active users must be between 2 up to 10');
-            return;
-        }
-        
-        if(
-            groupData.totalGroupExpenses <0.00 ||
-            groupData.totalPaid<0.00 ||
-            groupData.userExpenses< 0.00
-        ) {
-            alert('Expenses or Paid cant be negatives');
-            return;
-        }
-
-        // Αποθήκευσε αμέσως στη βάση (χωρίς debounce)
-        const saveData = async () => {
-            try {
-                // Περάσε μόνο τα fields που έχουν τιμές (όχι κενά strings)
-                // Αν ο χρήστης δεν έχει βάλει τιμή, δεν θα περάσει το field, ώστε να διατηρηθεί η υπάρχουσα
-                const dataToSave: Partial<typeof groupData> = {
-                    ...(groupData.userName && groupData.userName.trim() !== '' && { userName: groupData.userName }),
-                    ...(groupData.nicknameUser && groupData.nicknameUser.trim() !== '' && { nicknameUser: groupData.nicknameUser }),
-                    ...(groupData.groupName && groupData.groupName.trim() !== '' && { groupName: groupData.groupName }),
-                    activeUsers: groupData.activeUsers || 10,
-                    totalGroupExpenses: groupData.totalGroupExpenses !== undefined ? groupData.totalGroupExpenses : 0.00,
-                    totalPaid: groupData.totalPaid !== undefined ? groupData.totalPaid : 0.00,
-                    userExpenses: groupData.userExpenses !== undefined ? groupData.userExpenses : 0.00
-                };
-                
-                // Ενημέρωσε το state πρώτα με όλα τα fields (για να εμφανίζονται στο UI)
-                updateGroupData({
-                    ...groupData,
-                    ...dataToSave
-                });
-                
-                // Περίμενε λίγο για να ενημερωθεί το state
-                await new Promise(resolve => setTimeout(resolve, 100));
-                
-                // Αποθήκευσε αμέσως στη βάση - η saveGroupDataImmediately θα διατηρήσει τις υπάρχουσες τιμές για κενά fields
-                await saveGroupDataImmediately(dataToSave as typeof groupData);
-                setIsEditMode(false);
-                alert("Changes saved!");
-            } catch (error) {
-                console.error('Error saving data:', error);
-                alert('Error saving changes. Please try again.');
-            }
-        };
-        
-        saveData();
-    };
-
-    // Function για να ακυρωσεις
-    const handleCancel = () => {
-        if (window.confirm('Are you sure you want to cancel? Changes will be lost.')) {
-            setIsEditMode(false);
-
-        };
-    };
-
-    // Function για να αλλάζεις τα values
-    const handleInputChange = (field: string, value: string) => {
-
-        let newValue: any;
-        if(field === 'activeUsers') {
-            const num = parseInt(value) || 2;
-            newValue = num;
-        } else if (
-            field === 'totalGroupExpenses' ||
-            field === 'totalPaid' ||
-            field === 'userExpenses'
-        ) {
-            if(
-                value === '' ||
-                value === '.' ||
-                value === ','
-            ){
-                newValue = value;
-            } else {
-                let normalizedValue = value.replace(',', '.');
-                const parts = normalizedValue.split('.');
-                
-                if (parts.length > 1) {
-                    if (parts[1].length > 2) {
-                        normalizedValue = parts[0] + '.' + parts[1].substring(0, 2);
-                    }
-                }
-            
-                const num = parseFloat(normalizedValue) || 0;
-                newValue = num;
-            }
-        } else {
-            // για Strings
-            newValue = value;
-        }     
-
-        // Χρησιμοποίησε το updateGroupData
-        updateGroupData({ [field]: newValue });
-    };
-
-    // Function για να κανεις Reset All
-    const handleResetAll = async () => {
-        if (window.confirm('Are you sure you want to reset all data ?')) {
-            await resetAll();
-            setIsEditMode(false);
-        }; 
-    };
-
-    // Έλεγχος αν υπάρχει valid group
-    const hasValidGroup = selectedGroup !== null && groupData.groupName !== '' && 
-                          groups.some(g => g.id === selectedGroup.id);
+  const copyPassword = async () => {
+    if (!selectedGroup?.groupPassword) return;
+    try {
+      await navigator.clipboard.writeText(selectedGroup.groupPassword);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard not available */
+    }
+  };
 
   return (
-    <div className="container mx-auto p-6">
+    <Card>
+      <div className="px-6 py-4 flex items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => setIsOpen((o) => !o)}
+          aria-expanded={isOpen}
+          className="flex items-center gap-2 text-lg font-bold text-gray-900"
+        >
+          <span className={`text-gray-400 text-sm transition-transform ${isOpen ? "rotate-90" : ""}`} aria-hidden="true">
+            ▶
+          </span>
+          Group settings
+        </button>
+        {!isEditMode && (
+          <Button small variant="secondary" onClick={startEditing}>
+            Edit
+          </Button>
+        )}
+      </div>
 
-            {/* Top section Group Details */}
-            <div className="mt-8 bg-white p-6 rounded-lg shadow-2xl">
-                
-                {/* Header title with icon */}
-                <div className="flex items-center justify-between border-b border-gray-200 pb-3 mb-4">
-                    <h1 className="text-2xl font-bold text-gray-800">Group Details</h1>
-                    
-                    <CustomButton 
-                        color="gray"
-                        size="sm"
-                        onClick={toggleVisibility}
-                    >
-                        {isVisible ? "↑ Hide" : "↓ Show" }
-                    </CustomButton>
+      {isOpen && (
+        <div className="px-6 pb-6 border-t border-gray-100">
+          {isEditMode ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSave();
+              }}
+              className="pt-5 grid gap-4 sm:grid-cols-2"
+            >
+              <div>
+                <label htmlFor="gd-name" className={labelClass}>
+                  Your name
+                </label>
+                <input
+                  id="gd-name"
+                  value={groupData.userName}
+                  onChange={(e) => handleInputChange("userName", e.target.value)}
+                  placeholder="John Doe"
+                  maxLength={28}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="gd-nick" className={labelClass}>
+                  Nickname <span className="font-normal text-gray-400">(shown on your expenses)</span>
+                </label>
+                <input
+                  id="gd-nick"
+                  value={groupData.nicknameUser}
+                  onChange={(e) => handleInputChange("nicknameUser", e.target.value)}
+                  placeholder="Iron Man"
+                  maxLength={12}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="gd-group" className={labelClass}>
+                  Group name
+                </label>
+                <input
+                  id="gd-group"
+                  value={groupData.groupName}
+                  onChange={(e) => handleInputChange("groupName", e.target.value)}
+                  placeholder="Team Alpha"
+                  maxLength={18}
+                  disabled={!hasValidGroup}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="gd-members" className={labelClass}>
+                  Members
+                </label>
+                <input
+                  id="gd-members"
+                  type="number"
+                  min={2}
+                  max={10}
+                  value={groupData.activeUsers}
+                  onChange={(e) => handleInputChange("activeUsers", e.target.value)}
+                  disabled={!hasValidGroup}
+                  className={inputClass}
+                />
+              </div>
 
+              {error && (
+                <p role="alert" className="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-red-50 ring-1 ring-red-200 text-sm text-red-700">
+                  {error}
+                </p>
+              )}
+
+              <div className="sm:col-span-2 flex justify-end gap-2">
+                <Button variant="ghost" onClick={handleCancel}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Saving…" : "Save changes"}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <dl className="pt-5 grid gap-x-8 gap-y-5 grid-cols-2 lg:grid-cols-4">
+                <Field label="Your name">{groupData.userName || <span className="text-gray-400">Not set</span>}</Field>
+                <Field label="Nickname">{groupData.nicknameUser || <span className="text-gray-400">Not set</span>}</Field>
+                <Field label="Group">{groupData.groupName || <span className="text-gray-400">No group selected</span>}</Field>
+                <Field label="Members">{groupData.activeUsers}</Field>
+                <Field label="Total paid">{formatEuro(groupData.totalPaid)}</Field>
+                <div className="col-span-2 lg:col-span-3">
+                  <dt className="text-xs font-medium uppercase tracking-wider text-gray-500">Group password</dt>
+                  <dd className="mt-1 flex items-center gap-2">
+                    {selectedGroup?.groupPassword ? (
+                      <>
+                        <code className="px-2.5 py-1 rounded-lg bg-gray-100 font-mono text-gray-900">
+                          {selectedGroup.groupPassword}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={copyPassword}
+                          className="px-2.5 py-1 rounded-lg text-sm font-medium text-blue-600 hover:bg-blue-50"
+                        >
+                          {copied ? "Copied ✓" : "Copy"}
+                        </button>
+                        <span className="hidden sm:inline text-xs text-gray-500">Share it so friends can join.</span>
+                      </>
+                    ) : (
+                      <span className="text-gray-400 font-medium">—</span>
+                    )}
+                  </dd>
                 </div>
+              </dl>
 
-                {/* Group details grid */}
-                {isVisible && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-8 text-gray-700">
+              <div className="mt-6 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-gray-500">Reset clears your profile, the group info and all expenses.</p>
+                <Button small variant="danger" onClick={handleResetAll}>
+                  Reset all data
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+};
 
-                        {/* Name of User */}
-                        <div>
-                            <h1 className="font-semibold">👤 Name of User:</h1>
-                            {isEditMode ? (
-                                <input
-                                    type="text"
-                                    value={groupData.userName}
-                                    onChange={(e)=> handleInputChange('userName',e.target.value)}
-                                    className="w-full border border-gray-300 rounded-lg p-2 mt-1"
-                                    placeholder='John Doe'
-                                />
-                            ) : (
-                                <p className="text-gray-600">{groupData.userName}</p>
-                            )}
-                        </div>
-
-                        {/* Nickname of User */}
-                        <div>
-                            <h1 className="font-semibold">🏷️ Nickname of User:</h1>
-                            {isEditMode ? (
-                                <input
-                                    type="text"
-                                    value={groupData.nicknameUser}
-                                    onChange={(e)=> handleInputChange('nicknameUser',e.target.value)}
-                                    className="w-full border border-gray-300 rounded-lg p-2 mt-1"
-                                    placeholder="Iron Man"
-                                />
-                            ) : (
-                                <p className="text-gray-600">{groupData.nicknameUser}</p>
-                            )}
-                        </div>
-
-                        {/* Group Name */}
-                        <div>
-                            <h1 className="font-semibold">🏷️ Group Name:</h1>
-                            {isEditMode ? (
-                                <input
-                                    type="text"
-                                    value={groupData.groupName}
-                                    onChange={(e)=> handleInputChange('groupName',e.target.value)}
-                                    className={`w-full border border-gray-300 rounded-lg p-2 mt-1 ${!hasValidGroup ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-                                    placeholder="Team Alpha"
-                                    disabled={!hasValidGroup}
-                                />
-                            ) : (
-                                <p className="text-gray-600">{groupData.groupName || 'No group selected'}</p>
-                            )}
-                        </div>
-
-                        {/* Group Password */}
-                        <div>
-                            <h1 className="font-semibold">🔑 Group Password:</h1>
-                            <p className="text-gray-600">
-                                {selectedGroup?.groupPassword || 'N/A'}
-                            </p>
-                        </div>
-
-                        {/* Active Users */}
-                        <div>
-                            <h1 className="font-semibold">👥 Active Users:</h1>
-                            {isEditMode ? (
-                                <input
-                                    type="number"
-                                    min='2'
-                                    max='10'
-                                    value={groupData.activeUsers}
-                                    onChange={(e)=> handleInputChange('activeUsers',e.target.value)}
-                                    className={`w-full border border-gray-300 rounded-lg p-2 mt-1 ${!hasValidGroup ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-                                    placeholder="0"
-                                    disabled={!hasValidGroup}
-                                />
-                            ) : (
-                                <p className="text-gray-600">{groupData.activeUsers}</p>
-                            )}
-                        </div>
-
-                        <div>
-                            <h1 className="font-semibold">📅 Current Date:</h1>
-                            <p className="text-gray-600">{new Date().toLocaleDateString()}</p>
-                        </div>
-                        
-                        {/* Total Group Expenses */}
-                        <div>
-                            <h1 className="font-semibold">💰 Total Group Expenses:</h1>
-                            <p className="text-gray-600">{groupData.totalGroupExpenses.toFixed(2)} €</p>
-                        </div>
-
-                        {/* Total Paid of User */}
-                        <div>
-                            <h1 className="font-semibold">💰 Total Paid:</h1>
-                            <p className="text-gray-600">{groupData.totalPaid.toFixed(2)} €</p>
-                        </div>
-
-                        {/* User Expenses */}
-                        <div>
-                            <h1 className="font-semibold">💰 User Expenses:</h1>
-                            <p className="text-gray-600">{groupData.userExpenses.toFixed(2)} €</p>
-                        </div>
-                        
-                        {/* Buttons */}
-                        <div className="col-span-2 mt-4 flex space-x-2 justify-end">
-                            {isEditMode ? (
-                                    <>
-                                        <CustomButton
-                                            color='red'
-                                            size='sm'
-                                            onClick={handleCancel}
-                                        >
-                                            Cancel
-                                        </CustomButton>
-
-                                        <CustomButton
-                                            color='green'
-                                            size='sm'
-                                            onClick={handleSave}
-                                        >
-                                            Save
-                                        </CustomButton>
-                                    </>
-                                ) : (
-                                    <>
-                                        <CustomButton 
-                                            color="red"
-                                            size="sm"
-                                            onClick={handleResetAll}  
-                                        >
-                                            Reset All
-                                        </CustomButton>
-                                            
-                                        <CustomButton
-                                            color="blue"
-                                            size="sm"
-                                            onClick={handleChange}
-                                        >
-                                            Change
-                                        </CustomButton>
-                                    </>
-                            )}    
-        
-                        </div>
-                    </div>
-                )}
-            </div>
-    </div>
-  )
-}
-
-export default GroupDetails
+export default GroupDetails;

@@ -1,157 +1,182 @@
-
-import { useState } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { useAppContext } from "../../../contexts/AppContext";
-import CustomButton from "../../Buttons/CustomButton";
+import { Button, Card, inputClass, labelClass } from "./ui";
 
 interface AddExpenseProps {
-    onAddExpense: (
-        amount: string, 
-        description: string, 
-        category: string
-    ) =>Promise<void>;
-};
-
-const AddExpense = ({onAddExpense}: AddExpenseProps) => {
-    const { selectedGroup } = useAppContext();
-    const [amount,setAmount]= useState('');
-    const [description, setDescription]= useState('');
-    const [category, setCategory] = useState('');
-
-    const handleAmountChange = (e:React.ChangeEvent<HTMLInputElement>) => {
-        let value = e.target.value;
-
-        value = value.replace(',', '.');
-        
-        const parts = value.split('.');
-        
-        // Αν έχει δεκαδικά (περισσότερα από 1 μέρη)
-        if (parts.length > 1) {
-            // Κόψε τα δεκαδικά σε 2 ψηφία
-            if (parts[1].length > 2) {
-                value = parts[0] + '.' + parts[1].substring(0, 2);
-            };
-        };
-        
-        setAmount(value);
-    };
-
-
-    const handleAddExpense = async () =>{
-        // Έλεγχος αν έχει επιλεγμένο group
-        if (!selectedGroup) {
-            alert('Παρακαλώ δημιουργήστε ή ενώστε σε ένα group πριν προσθέσετε έξοδα.');
-            return;
-        }
-
-        if(
-            category.length===0 || 
-            description.length===0 ||
-            amount.length===0 
-        ) {
-            alert('You have to coplete all fields.')
-            return;
-        } else if(description.length>30){
-            alert('The description field must be up to 30 character.');
-            return;
-        } else if (category.length>20){
-            alert('The text of category must to have up to 20 characters.');
-            return;
-        } else {
-
-            // Κάνε normalize το amount (αν έχει κόμμα)
-            const normalizedAmount = amount.replace(',', '.');
-            const amountNumber = Number(normalizedAmount);
-            
-            if(amountNumber <= 0 || isNaN(amountNumber)){
-                alert('The amount must be grater than 0.00');
-                return;
-            };
-        };
-
-        await onAddExpense(amount, description, category);
-        alert('Expense added to list !');
-        
-        setAmount('');
-        setDescription('');
-        setCategory('');
-    };
-  return (
-    <>
-                {/* Left div - Add Expenses */}
-                <div className="md:w-1/2 bg-white p-6 rounded-lg shadow-2xl">
-                    <h1 className="text-xl font-bold mb-4">
-                        Add Expenses
-                    </h1>
-                    <div className="mb-4 text-left">
-                        <label 
-                            className="block mb-1 font-semibold" 
-                            htmlFor="Amount"
-                        >
-                            Amount
-                        </label>
-                        <input
-                            type='text'
-                            id="Amount"
-                            value={amount}
-                            className="w-full border border-gray-300 rounded-lg p-2 mb-3"
-                            placeholder="Enter the amount"
-                            onChange={handleAmountChange}
-                        />
-
-                        <label 
-                            className="block mb-1 font-semibold" 
-                            htmlFor="Description"
-                        >
-                            Description
-                        </label>
-                        <input
-                            type="text"
-                            id="Description"
-                            value={description}
-                            className="w-full border border-gray-300 rounded-lg p-2 mb-3"
-                            placeholder="Enter some words"
-                            onChange={(e)=> setDescription(e.target.value)}
-                        />
-
-                        <label 
-                            className="block mb-1 font-semibold" 
-                            htmlFor="Category"
-                        >
-                            Category
-                        </label>
-                        <input
-                            type="text"
-                            id="Category"
-                            value={category}
-                            className="w-full border border-gray-300 rounded-lg p-2"
-                            placeholder="Enter category"
-                            onChange={(e)=> setCategory(e.target.value)}
-                        />
-                    </div>
-                    
-                    {!selectedGroup && (
-                        <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                            <p className="text-sm text-yellow-800">
-                                ⚠️ Παρακαλώ δημιουργήστε ή ενώστε σε ένα group για να μπορέσετε να προσθέσετε έξοδα.
-                            </p>
-                        </div>
-                    )}
-                    
-                    <div className="flex justify-end mt-4">
-                        <CustomButton  
-                            color="blue"
-                            size='md'
-                            onClick={handleAddExpense}
-                            disabled={!selectedGroup}
-                        >
-                            + Add Expense
-                        </CustomButton>
-                    </div>
-
-                        
-                </div>
-    </>
-  )
+  onAddExpense: (amount: string, description: string, category: string) => Promise<void>;
 }
 
-export default AddExpense
+const DEFAULT_CATEGORIES = ["Food", "Groceries", "Transport", "Accommodation", "Drinks", "Entertainment", "Bills"];
+
+const AddExpense = ({ onAddExpense }: AddExpenseProps) => {
+  const { selectedGroup, expenses } = useAppContext();
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState(false);
+
+  // Suggest categories already used in the group first, then common ones
+  const categories = useMemo(() => {
+    const used = expenses.map((e) => e.category.trim()).filter(Boolean);
+    const seen = new Set<string>();
+    return [...used, ...DEFAULT_CATEGORIES].filter((c) => {
+      const key = c.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [expenses]);
+
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(false), 2500);
+    return () => clearTimeout(t);
+  }, [added]);
+
+  const handleAmountChange = (e: ChangeEvent<HTMLInputElement>) => {
+    let value = e.target.value.replace(",", ".").replace(/[^\d.]/g, "");
+    const [whole, ...rest] = value.split(".");
+    if (rest.length) value = `${whole}.${rest.join("").slice(0, 2)}`;
+    setAmount(value);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!selectedGroup) return setError("Create or join a group first.");
+    if (!amount || !description.trim() || !category.trim()) return setError("Please fill in all fields.");
+    const amountNumber = Number(amount);
+    if (isNaN(amountNumber) || amountNumber <= 0) return setError("The amount must be greater than 0.");
+    if (description.length > 30) return setError("The description can be up to 30 characters.");
+    if (category.length > 20) return setError("The category can be up to 20 characters.");
+
+    setSaving(true);
+    try {
+      await onAddExpense(amount, description.trim(), category.trim());
+      setAmount("");
+      setDescription("");
+      setCategory("");
+      setAdded(true);
+    } catch {
+      setError("Couldn't add the expense. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const disabled = !selectedGroup;
+
+  return (
+    <Card className="p-6">
+      <h2 className="text-lg font-bold text-gray-900">Add an expense</h2>
+      <p className="mt-1 text-sm text-gray-500">
+        {selectedGroup ? (
+          <>
+            Adding to <strong className="text-gray-700">{selectedGroup.name}</strong>
+          </>
+        ) : (
+          "Create or join a group to start adding expenses."
+        )}
+      </p>
+
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <div>
+          <label htmlFor="expense-amount" className={labelClass}>
+            Amount
+          </label>
+          <div className="relative">
+            <input
+              id="expense-amount"
+              type="text"
+              inputMode="decimal"
+              value={amount}
+              onChange={handleAmountChange}
+              placeholder="0.00"
+              disabled={disabled}
+              className={`${inputClass} pr-10 text-lg font-semibold tabular-nums`}
+            />
+            <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 font-semibold">€</span>
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="expense-description" className={labelClass}>
+            Description
+          </label>
+          <input
+            id="expense-description"
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="e.g. Dinner at the port"
+            maxLength={30}
+            disabled={disabled}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="expense-category" className={labelClass}>
+            Category
+          </label>
+          <input
+            id="expense-category"
+            type="text"
+            list="expense-categories"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="e.g. Food"
+            maxLength={20}
+            disabled={disabled}
+            className={inputClass}
+          />
+          <datalist id="expense-categories">
+            {categories.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+          {!disabled && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {categories.slice(0, 5).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCategory(c)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                    category.toLowerCase() === c.toLowerCase()
+                      ? "bg-blue-600 text-white"
+                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {error && (
+          <p role="alert" className="px-3.5 py-2.5 rounded-xl bg-red-50 ring-1 ring-red-200 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+
+        <div className="flex items-center gap-3">
+          <Button type="submit" disabled={disabled || saving} className="flex-1">
+            {saving ? "Adding…" : "+ Add expense"}
+          </Button>
+          {added && (
+            <span role="status" className="text-sm font-medium text-emerald-600">
+              Added ✓
+            </span>
+          )}
+        </div>
+      </form>
+    </Card>
+  );
+};
+
+export default AddExpense;
