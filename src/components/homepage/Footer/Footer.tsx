@@ -1,224 +1,98 @@
+import { Link } from "react-router-dom";
 
+const columns: { title: string; links: { name: string; to: string }[] }[] = [
+  {
+    title: "Product",
+    links: [
+      { name: "Features", to: "/#features" },
+      { name: "How it works", to: "/#how-it-works" },
+      { name: "Stats", to: "/stats" },
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      { name: "Get started", to: "/sharespend" },
+      { name: "Log in", to: "/loginpage" },
+      { name: "My group", to: "/mainpage" },
+    ],
+  },
+  {
+    title: "Support",
+    links: [
+      { name: "Help", to: "/help" },
+      { name: "Contact", to: "/contact" },
+    ],
+  },
+];
 
+const GitHubIcon = () => (
+  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49l-.01-1.7c-2.78.62-3.37-1.36-3.37-1.36-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.64-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.4 9.4 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9l-.01 2.81c0 .27.18.6.69.49A10.1 10.1 0 0 0 22 12.23C22 6.58 17.52 2 12 2z" />
+  </svg>
+);
 
-const Footer: React.FC = () => {
-    const year= new Date().getFullYear();
+const Footer = () => {
+  const year = new Date().getFullYear();
+
   return (
-    <footer className="bg-gray-900 text-gray-200 py-10">
-        <div className="max-w-6xl mx-auto px-6">
-        <div className="flex flex-col md:flex-row md:justify-between gap-8">
-
-          {/* Brand + short description */}
-          <div className="md:w-1/3">
-            <div className="flex items-center gap-3 mb-3">
+    <footer className="bg-gray-950 text-gray-300">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-8">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_2fr]">
+          {/* Brand */}
+          <div className="max-w-sm">
+            <Link to="/" className="inline-flex items-center gap-3" aria-label="ShareSpend home">
               <img src="/assets/logo/icon.svg" alt="" className="w-10 h-10" />
-              <span className="text-lg font-semibold">ShareSpend</span>
-            </div>
-            <p className="text-sm text-gray-400">
-              Simple expense sharing with friends and roommates — track, split
-              and settle easily.
+              <span className="text-xl font-bold text-white tracking-tight">ShareSpend</span>
+            </Link>
+            <p className="mt-4 text-sm leading-relaxed text-gray-400">
+              Split expenses with friends, flatmates and travel buddies. Track who paid what and see
+              who owes whom – free, no ads.
             </p>
+            <Link
+              to="/sharespend"
+              className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-500 transition"
+            >
+              Get started <span aria-hidden="true">→</span>
+            </Link>
           </div>
 
-          {/* Links */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 md:w-1/3">
-            <div>
-              <h4 className="text-sm font-semibold mb-2">Product</h4>
-              <ul className="text-sm text-gray-400 space-y-1">
-
-                <li>
-                  <a 
-                    href="/Features" 
-                    className="hover:underline"
-                  >
-                    Features
-                  </a>
-                </li>
-
-                <li>
-                  <a  
-                    href="/Hero" 
-                    className="hover:underline"
-                  >
-                    Pricing
-                  </a>
-                </li>
-
-                <li>
-                  <a 
-                    href="HowItWorks" 
-                    className="hover:underline"
-                  >
-                    How It Works
-                  </a>
-                </li>
-
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold mb-2">Company</h4>
-              <ul className="text-sm text-gray-400 space-y-1">
-
-                <li>
-                  <a 
-                    href="/about" 
-                    className="hover:underline"
-                  >
-                    About
-                  </a>
-                </li>
-
-                <li>
-                  <a 
-                    href="/careers" 
-                    className="hover:underline"
-                  >
-                    Careers
-                  </a>
-                </li>
-
-                <li>
-                  <a
-                    href="/contact" 
-                    className="hover:underline"
-                  >
-                    Contact
-                  </a>
-                </li>
-
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold mb-2">Legal</h4>
-              <ul className="text-sm text-gray-400 space-y-1">
-
-                <li>
-                  <a 
-                    href="https://openai.com/policies/privacy-policy/" 
-                    target='_blank' 
-                    className="hover:underline"
-                  >
-                    Privacy Policy
-                  </a>
-                </li>
-
-                <li>
-                  <a 
-                    href="https://openai.com/policies/terms-of-use/" 
-                    target="_blank" 
-                    className="hover:underline"
-                  >
-                    Terms of Service
-                  </a>
-                </li>
-
-                <li>
-                  <a 
-                    href="https://www.notion.com/security" 
-                    target='_blank' 
-                    className="hover:underline"
-                  >
-                    Security
-                  </a>
-                </li>
-
-              </ul>
-            </div>
-          </div>
-
-          {/* Contact + Social */}
-          <div className="md:w-1/3">
-            <h4 className="text-sm font-semibold mb-2">Contact</h4>
-            <p className="text-sm text-gray-400 mb-3">
-              <a 
-                href="mailto:hello@sharespend.app" 
-                className="hover:underline"
-                target="_blank"
-              >
-                hello@sharespend.app
-              </a>
-            </p>
-            <div className="flex items-center gap-3">
-
-              {/* Simple social icons (SVG inline) */}
-              <a 
-                href="https://twitter.com" 
-                aria-label="Twitter" 
-                className="text-gray-400 hover:text-white" 
-                target="_blank"
-              >
-                <svg 
-                  className="w-5 h-5" 
-                  fill="currentColor" 
-                  viewBox="0 0 24 24" 
-                  aria-hidden="true"
-                >
-                  <path d="M8 19c7.732 0 11.965-6.405 11.965-11.965 0-.182 0-.365-.012-.545A8.55 8.55 0 0 0 22 4.557a8.3 8.3 0 0 1-2.357.646 4.12 4.12 0 0 0 1.804-2.27 8.27 8.27 0 0 1-2.605.996A4.123 4.123 0 0 0 12.07 8.1a11.7 11.7 0 0 1-8.502-4.31 4.12 4.12 0 0 0 1.276 5.499A4.06 4.06 0 0 1 2.8 8.86v.05a4.123 4.123 0 0 0 3.305 4.038 4.09 4.09 0 0 1-1.085.145c-.265 0-.52-.026-.77-.074a4.126 4.126 0 0 0 3.849 2.865A8.263 8.263 0 0 1 2 17.54a11.66 11.66 0 0 0 6.29 1.84"/>
-                </svg>
-              </a>
-
-              <a 
-                href="https://facebook.com" 
-                aria-label="Facebook" 
-                className="text-gray-400 hover:text-white" 
-                target="_blank"
-              >
-                <svg 
-                  className="w-5 h-5" 
-                  fill="currentColor" 
-                  viewBox="0 0 24 24" 
-                  aria-hidden="true"
-                >
-                  <path d="M22 12.073C22 6.507 17.523 2 12 2S2 6.507 2 12.073c0 4.991 3.657 9.128 8.438 9.93v-7.03H7.898v-2.9h2.54V9.845c0-2.507 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562v1.875h2.773l-.443 2.9h-2.33v7.03C18.343 21.2 22 17.064 22 12.073z"/>
-                </svg>
-              </a>
-
-              <a 
-                href="https://instagram.com" 
-                aria-label="Instagram" 
-                className="text-gray-400 hover:text-white" 
-                target="_blank"
-              >
-                <svg 
-                  className="w-5 h-5" 
-                  fill="none" 
-                  stroke="currentColor" 
-                  viewBox="0 0 24 24" 
-                  aria-hidden="true"
-                >
-                  <rect 
-                    width="20" 
-                    height="20" 
-                    x="2" 
-                    y="2" 
-                    rx="5" 
-                    ry="5"
-                  >
-                  </rect>
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                  <line 
-                    x1="17.5" 
-                    y1="6.5" 
-                    x2="17.5" 
-                    y2="6.5"
-                  >
-                  </line>
-                </svg>
-              </a>
-            </div>
-          </div>
+          {/* Link columns */}
+          <nav aria-label="Footer" className="grid grid-cols-2 sm:grid-cols-3 gap-8">
+            {columns.map((col) => (
+              <div key={col.title}>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">{col.title}</h3>
+                <ul className="mt-4 space-y-3 text-sm">
+                  {col.links.map((l) => (
+                    <li key={l.name}>
+                      <Link to={l.to} className="text-gray-300 hover:text-white transition-colors">
+                        {l.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
 
-        <div className="border-t border-gray-800 mt-8 pt-6 text-sm text-gray-500 flex flex-col md:flex-row items-center justify-between">
+        {/* Bottom bar */}
+        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col-reverse sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
           <p>© {year} ShareSpend. All rights reserved.</p>
-          <p className="mt-3 md:mt-0">Built with ❤️ • <a href="https://openai.com/policies/privacy-policy/" target="_blank" className="hover:underline">Privacy</a></p>
+          <a
+            href="https://github.com/sakisgit/shareSpend"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="ShareSpend on GitHub"
+            className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
+          >
+            <GitHubIcon />
+            <span>GitHub</span>
+          </a>
         </div>
       </div>
-
     </footer>
-  )
-}
+  );
+};
 
 export default Footer;
