@@ -18,6 +18,8 @@ import Footer from "../homepage/Footer/Footer";
 import Header from "../homepage/Header/Header";
 import { Skeleton } from "../MainPage/MainData/ui";
 import { useAppContext } from "../../contexts/AppContext";
+import useSession from "../../hooks/useSession";
+import type { Expense } from "../../types/types";
 
 // ---------- Design tokens (validated: blue/orange pass CVD + normal-vision checks) ----------
 const C = {
@@ -35,12 +37,106 @@ const MAX_CATEGORIES = 7; // anything beyond folds into "Other"
 
 const euro = (n: number) =>
   `${n.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+// Non-breaking space keeps chart labels like "297 €" on one line
 const euroShort = (n: number) =>
-  n >= 1000 ? `${(n / 1000).toLocaleString("el-GR", { maximumFractionDigits: 1 })}k €` : `${Math.round(n)} €`;
+  n >= 1000
+    ? `${(n / 1000).toLocaleString("el-GR", { maximumFractionDigits: 1 })}k\u00A0€`
+    : `${Math.round(n)}\u00A0€`;
 
 const normalizeCategory = (raw: string) => {
   const s = (raw || "").trim().toLowerCase();
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Uncategorized";
+};
+
+// ---------- Example data for visitors who are not logged in ----------
+const daysAgo = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d;
+};
+const demoRows: [string, string, string, string, number][] = [
+  ["120.00", "Ferry tickets", "Transport", "You", 6],
+  ["64.20", "Groceries", "Groceries", "Maria", 6],
+  ["210.00", "Apartment", "Accommodation", "Nikos", 5],
+  ["86.50", "Dinner at the port", "Food", "Nikos", 5],
+  ["38.00", "Beach bar", "Drinks", "Eleni", 4],
+  ["45.00", "Scooter rental", "Transport", "Maria", 3],
+  ["72.40", "Taverna", "Food", "You", 3],
+  ["27.80", "Supermarket", "Groceries", "Eleni", 2],
+  ["54.00", "Cocktails", "Drinks", "You", 1],
+  ["58.60", "Seafood lunch", "Food", "Maria", 0],
+];
+const DEMO_EXPENSES: Expense[] = demoRows.map(([amount, description, category, userName, ago], i) => ({
+  id: i + 1,
+  amount,
+  description,
+  category,
+  userName,
+  date: daysAgo(ago),
+}));
+const DEMO_MEMBERS = 4;
+const DEMO_ME = "You";
+
+const computeStats = (expenses: Expense[]) => {
+  const items = expenses.map((e) => ({
+    amount: parseFloat(e.amount) || 0,
+    category: normalizeCategory(e.category),
+    user: (e.userName || "Unknown").trim() || "Unknown",
+    date: new Date(e.date),
+  }));
+
+  const total = items.reduce((s, e) => s + e.amount, 0);
+
+  // By category, largest first, tail folded into "Other"
+  const catMap = new Map<string, { value: number; count: number }>();
+  items.forEach((e) => {
+    const c = catMap.get(e.category) ?? { value: 0, count: 0 };
+    c.value += e.amount;
+    c.count += 1;
+    catMap.set(e.category, c);
+  });
+  let categories = Array.from(catMap, ([name, v]) => ({ name, ...v })).sort((a, b) => b.value - a.value);
+  if (categories.length > MAX_CATEGORIES) {
+    const head = categories.slice(0, MAX_CATEGORIES - 1);
+    const tail = categories.slice(MAX_CATEGORIES - 1);
+    head.push({
+      name: "Other",
+      value: tail.reduce((s, c) => s + c.value, 0),
+      count: tail.reduce((s, c) => s + c.count, 0),
+    });
+    categories = head;
+  }
+
+  // By member
+  const userMap = new Map<string, { value: number; count: number }>();
+  items.forEach((e) => {
+    const u = userMap.get(e.user) ?? { value: 0, count: 0 };
+    u.value += e.amount;
+    u.count += 1;
+    userMap.set(e.user, u);
+  });
+  const members = Array.from(userMap, ([name, v]) => ({ name, ...v })).sort((a, b) => b.value - a.value);
+
+  // Cumulative spending over time (by day)
+  const dayMap = new Map<string, number>();
+  items
+    .filter((e) => !isNaN(e.date.getTime()))
+    .forEach((e) => {
+      const key = e.date.toISOString().slice(0, 10);
+      dayMap.set(key, (dayMap.get(key) ?? 0) + e.amount);
+    });
+  let running = 0;
+  const timeline = Array.from(dayMap)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, v]) => {
+      running += v;
+      return {
+        name: new Date(day).toLocaleDateString("el-GR", { day: "numeric", month: "short" }),
+        value: Math.round(running * 100) / 100,
+      };
+    });
+
+  return { total, categories, members, timeline, count: items.length };
 };
 
 // ---------- Small building blocks ----------
@@ -131,73 +227,22 @@ const axisProps = {
 
 // ---------- Page ----------
 const Stats = () => {
-  const { expenses, groupData, balance, userBalance, selectedGroup, isDataLoading } = useAppContext();
+  const ctx = useAppContext();
+  const session = useSession();
+  // Visitors see the page filled with example data instead of an empty state
+  const isDemo = session === null;
+  const isLoading = session === undefined || (!isDemo && ctx.isDataLoading);
 
-  const stats = useMemo(() => {
-    const items = expenses.map((e) => ({
-      amount: parseFloat(e.amount) || 0,
-      category: normalizeCategory(e.category),
-      user: (e.userName || "Unknown").trim() || "Unknown",
-      date: new Date(e.date),
-    }));
+  const expenses = isDemo ? DEMO_EXPENSES : ctx.expenses;
+  const stats = useMemo(() => computeStats(expenses), [expenses]);
 
-    const total = items.reduce((s, e) => s + e.amount, 0);
-
-    // By category, largest first, tail folded into "Other"
-    const catMap = new Map<string, { value: number; count: number }>();
-    items.forEach((e) => {
-      const c = catMap.get(e.category) ?? { value: 0, count: 0 };
-      c.value += e.amount;
-      c.count += 1;
-      catMap.set(e.category, c);
-    });
-    let categories = Array.from(catMap, ([name, v]) => ({ name, ...v })).sort((a, b) => b.value - a.value);
-    if (categories.length > MAX_CATEGORIES) {
-      const head = categories.slice(0, MAX_CATEGORIES - 1);
-      const tail = categories.slice(MAX_CATEGORIES - 1);
-      head.push({
-        name: "Other",
-        value: tail.reduce((s, c) => s + c.value, 0),
-        count: tail.reduce((s, c) => s + c.count, 0),
-      });
-      categories = head;
-    }
-
-    // By member
-    const userMap = new Map<string, { value: number; count: number }>();
-    items.forEach((e) => {
-      const u = userMap.get(e.user) ?? { value: 0, count: 0 };
-      u.value += e.amount;
-      u.count += 1;
-      userMap.set(e.user, u);
-    });
-    const members = Array.from(userMap, ([name, v]) => ({ name, ...v })).sort((a, b) => b.value - a.value);
-
-    // Cumulative spending over time (by day)
-    const dayMap = new Map<string, number>();
-    items
-      .filter((e) => !isNaN(e.date.getTime()))
-      .forEach((e) => {
-        const key = e.date.toISOString().slice(0, 10);
-        dayMap.set(key, (dayMap.get(key) ?? 0) + e.amount);
-      });
-    let running = 0;
-    const timeline = Array.from(dayMap)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([day, v]) => {
-        running += v;
-        return {
-          name: new Date(day).toLocaleDateString("el-GR", { day: "numeric", month: "short" }),
-          value: Math.round(running * 100) / 100,
-        };
-      });
-
-    return { total, categories, members, timeline, count: items.length };
-  }, [expenses]);
-
-  const groupName = selectedGroup?.name || groupData.groupName;
-  const myName = (groupData.userName || "").trim();
-  const myShare = stats.total > 0 ? (groupData.userExpenses / stats.total) * 100 : 0;
+  const activeUsers = isDemo ? DEMO_MEMBERS : ctx.groupData.activeUsers;
+  const balance = isDemo ? stats.total / DEMO_MEMBERS : ctx.balance;
+  const myName = isDemo ? DEMO_ME : (ctx.groupData.nicknameUser || ctx.groupData.userName || "").trim();
+  const userExpenses = isDemo ? stats.members.find((m) => m.name === DEMO_ME)?.value ?? 0 : ctx.groupData.userExpenses;
+  const userBalance = isDemo ? userExpenses - balance : ctx.userBalance;
+  const groupName = isDemo ? "Summer trip ⛵" : ctx.selectedGroup?.name || ctx.groupData.groupName;
+  const myShare = stats.total > 0 ? (userExpenses / stats.total) * 100 : 0;
   const hasData = stats.count > 0;
 
   return (
@@ -211,7 +256,8 @@ const Stats = () => {
           <p className="text-gray-500 mt-1">
             {groupName ? (
               <>
-                Spending overview for <span className="font-medium text-gray-800">{groupName}</span>
+                {isDemo ? "Example: " : "Spending overview for "}
+                <span className="font-medium text-gray-800">{groupName}</span>
               </>
             ) : (
               "Spending overview for your group"
@@ -219,7 +265,32 @@ const Stats = () => {
           </p>
         </div>
 
-        {isDataLoading ? (
+        {isDemo && (
+          <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="flex-1">
+              <p className="font-semibold">This is a preview with example data</p>
+              <p className="mt-0.5 text-sm text-blue-100">
+                Log in to see where your own group's money goes, who paid what and how spending grows.
+              </p>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <Link
+                to="/loginpage"
+                className="flex-1 sm:flex-none text-center px-4 py-2 rounded-lg text-sm font-semibold bg-white text-blue-700 hover:bg-blue-50 transition"
+              >
+                Log in
+              </Link>
+              <Link
+                to="/sharespend"
+                className="flex-1 sm:flex-none text-center px-4 py-2 rounded-lg text-sm font-semibold ring-1 ring-white/60 text-white hover:bg-white/10 transition"
+              >
+                Get started
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {isLoading ? (
           <div className="space-y-6" role="status" aria-label="Loading statistics">
             <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
@@ -240,7 +311,7 @@ const Stats = () => {
             />
             <h2 className="mt-6 text-lg font-semibold text-gray-900">No expenses yet</h2>
             <p className="mt-1 text-gray-500">
-              Log in, pick a group and add a few expenses — your charts will show up here.
+              Add a few expenses to your group — your charts will show up here.
             </p>
             <Link
               to="/mainpage"
@@ -258,11 +329,11 @@ const Stats = () => {
                 value={euro(stats.total)}
                 hint={`${stats.count} expense${stats.count === 1 ? "" : "s"}`}
               />
-              <StatTile label="You paid" value={euro(groupData.userExpenses)} hint={`${myShare.toFixed(0)}% of the total`} />
+              <StatTile label="You paid" value={euro(userExpenses)} hint={`${myShare.toFixed(0)}% of the total`} />
               <StatTile
                 label="Fair share per person"
                 value={euro(balance)}
-                hint={`Split between ${groupData.activeUsers} members`}
+                hint={`Split between ${activeUsers} members`}
               />
               <StatTile
                 label={userBalance < 0 ? "You owe" : userBalance > 0 ? "You are owed" : "Balance"}
@@ -279,8 +350,8 @@ const Stats = () => {
               className="mt-6"
             >
               {(() => {
-                const scaleMax = Math.max(groupData.userExpenses, balance, 1) * 1.1;
-                const paidPct = (groupData.userExpenses / scaleMax) * 100;
+                const scaleMax = Math.max(userExpenses, balance, 1) * 1.1;
+                const paidPct = (userExpenses / scaleMax) * 100;
                 const sharePct = (balance / scaleMax) * 100;
                 return (
                   <div>
@@ -300,7 +371,7 @@ const Stats = () => {
                     <div className="flex flex-wrap gap-x-6 gap-y-1 mt-3 text-sm text-gray-600">
                       <span className="flex items-center gap-2">
                         <span className="w-3 h-3 rounded-sm" style={{ background: C.series2 }} />
-                        You paid <span className="font-semibold text-gray-900 tabular-nums">{euro(groupData.userExpenses)}</span>
+                        You paid <span className="font-semibold text-gray-900 tabular-nums">{euro(userExpenses)}</span>
                       </span>
                       {balance > 0 && (
                         <span className="flex items-center gap-2">

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useAppContext } from "../../../contexts/AppContext";
 import { Card, Skeleton, formatEuro, parseAmount } from "../../MainPage/MainData/ui";
 import { SettingsIcon, UsersIcon } from "../../NavBar/icons";
+import GetSetUp from "./GetSetUp";
 
 // Home page for logged-in users: a quick overview instead of the marketing page
 const Dashboard = ({ email }: { email: string }) => {
@@ -34,6 +35,8 @@ const Dashboard = ({ email }: { email: string }) => {
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-gray-900">Welcome back, {name} 👋</h1>
         <p className="mt-1 text-gray-600">Here's what's happening with your groups.</p>
       </div>
+
+      <GetSetUp email={email} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Current group */}
