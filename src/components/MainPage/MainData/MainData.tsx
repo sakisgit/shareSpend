@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { useAppContext } from "../../../contexts/AppContext";
 import GroupDetails from "./GroupDetails";
 import AddExpense from "./AddExpense";
@@ -7,6 +9,14 @@ import GroupSelector from "./GroupSelector/GroupSelector";
 
 const MainData = () => {
   const { addExpense, selectedGroup } = useAppContext();
+  const { hash, key } = useLocation();
+
+  // Scroll to a section when linked with a hash, e.g. /mainpage#settings
+  useEffect(() => {
+    if (!hash) return;
+    const t = setTimeout(() => document.querySelector(hash)?.scrollIntoView({ behavior: "smooth" }), 300);
+    return () => clearTimeout(t);
+  }, [hash, key]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">

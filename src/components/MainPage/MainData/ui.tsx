@@ -7,8 +7,8 @@ export const inputClass =
 
 export const labelClass = "block text-sm font-medium text-gray-700 mb-1.5";
 
-export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <section className={`bg-white rounded-2xl ring-1 ring-gray-200 shadow-sm ${className}`}>{children}</section>
+export const Card = ({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) => (
+  <section id={id} className={`bg-white rounded-2xl ring-1 ring-gray-200 shadow-sm ${className}`}>{children}</section>
 );
 
 type Variant = "primary" | "secondary" | "danger" | "dangerSolid" | "ghost" | "success";

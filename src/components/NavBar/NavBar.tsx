@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { MenuIcon, CloseIcon, LogOutIcon } from "./icons";
+import { MenuIcon, CloseIcon, LogOutIcon, SettingsIcon, UsersIcon } from "./icons";
 import useSession from "./useSession";
 
 interface NavItem {
@@ -79,10 +79,20 @@ const AccountMenu = ({ email, initial }: { email: string; initial: string }) => 
             <p className="text-xs text-gray-500">Signed in as</p>
             <p className="text-sm font-semibold text-gray-900 truncate">{email}</p>
           </div>
-          <div className="py-1">
-            <Link to="/mainpage" className="block px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+          <div className="py-1" onClick={() => setOpen(false)}>
+            <Link to="/mainpage" className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              <UsersIcon size={16} />
               My group
             </Link>
+            <Link
+              to="/mainpage#settings"
+              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              <SettingsIcon size={16} />
+              Settings
+            </Link>
+          </div>
+          <div className="py-1 border-t border-gray-100">
             <Link
               to="/logoutpage"
               className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
@@ -186,6 +196,15 @@ const NavBar = () => {
                 <div className="flex-1 flex items-center gap-3 min-w-0">
                   <Avatar initial={initial} />
                   <p className="flex-1 min-w-0 text-sm font-medium text-gray-700 truncate">{email}</p>
+                  <Link
+                    to="/mainpage#settings"
+                    onClick={() => setIsOpen(false)}
+                    aria-label="Settings"
+                    title="Settings"
+                    className="shrink-0 p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  >
+                    <SettingsIcon size={18} />
+                  </Link>
                   <Link
                     to="/logoutpage"
                     className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-red-600 hover:bg-red-50"

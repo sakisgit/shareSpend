@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { useAppContext } from "../../../contexts/AppContext";
 import type { GroupData } from "../../../types/types";
 import { Button, Card, formatEuro, inputClass, labelClass } from "./ui";
@@ -11,6 +12,7 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 const GroupDetails = () => {
+  const location = useLocation();
   const [isOpen, setIsOpen] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
   const [snapshot, setSnapshot] = useState<GroupData | null>(null);
@@ -99,8 +101,13 @@ const GroupDetails = () => {
     }
   };
 
+  // Opened from the account menu ("Settings"): make sure the section is expanded
+  useEffect(() => {
+    if (location.hash === "#settings") setIsOpen(true);
+  }, [location.hash, location.key]);
+
   return (
-    <Card>
+    <Card id="settings" className="scroll-mt-24">
       <div className="px-6 py-4 flex items-center justify-between gap-4">
         <button
           type="button"
