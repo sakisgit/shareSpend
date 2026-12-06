@@ -532,6 +532,30 @@ export const clearExpensesByGroupFromDB = async (groupId: string): Promise<boole
  * @param activeUsers - Ο αριθμός των active users
  * @returns Το Group object με ID, ή null αν error
  */
+/**
+ * IDs of groups the user has left (inactive membership and no active one).
+ * Creators have no membership row until they leave, so this is how a left
+ * group they created is recognised.
+ */
+const fetchLeftGroupIds = async (userId: string): Promise<Set<string>> => {
+    const { data, error } = await supabase
+        .from('group_members')
+        .select('group_id, is_active')
+        .eq('user_id', userId);
+
+    if (error || !data) {
+        if (error) console.error('Error fetching memberships:', error);
+        return new Set();
+    }
+
+    const active = new Set(data.filter((m: any) => m.is_active).map((m: any) => m.group_id.toString()));
+    return new Set(
+        data
+            .filter((m: any) => !m.is_active && !active.has(m.group_id.toString()))
+            .map((m: any) => m.group_id.toString())
+    );
+};
+
 export const createGroup = async (
     groupName: string, 
     activeUsers: number
@@ -544,13 +568,15 @@ export const createGroup = async (
         }
 
         // ΕΛΕΓΧΟΣ: Πόσα groups έχει ήδη ο χρήστης
-        const { count, error: countError } = await supabase
+        // Groups the user has left don't count towards the limit
+        const { data: ownGroups, error: countError } = await supabase
             .from('groups')
-            .select('*', { count: 'exact', head: true })
+            .select('id')
             .eq('user_id', user.id);
+        const leftIds = await fetchLeftGroupIds(user.id);
 
         const MAX_GROUPS = 5; // Περιορισμός
-        const currentCount = count || 0;
+        const currentCount = (ownGroups || []).filter((g: any) => !leftIds.has(g.id.toString())).length;
 
         if (currentCount >= MAX_GROUPS) {
             alert(`You have reached the maximum limit of ${MAX_GROUPS} groups. Please delete a group before creating a new one.`);
@@ -695,10 +721,11 @@ export const fetchGroups = async (): Promise<Group[]> => {
         // 3. Συνδύασε τα δύο arrays και αφαίρεσε duplicates
         const allGroupsMap = new Map<string, any>();
 
-        // Προσθήκη created groups
+        // Προσθήκη created groups, except the ones the user has left
+        const leftIds = await fetchLeftGroupIds(user.id);
         if (createdGroups) {
             createdGroups.forEach((g: any) => {
-                allGroupsMap.set(g.id.toString(), g);
+                if (!leftIds.has(g.id.toString())) allGroupsMap.set(g.id.toString(), g);
             });
         }
 
@@ -981,6 +1008,19 @@ export const addUserToGroup = async (groupId: string): Promise<boolean> => {
             return false;
         }
 
+        // Rejoining a group the user left before: reactivate the old membership
+        const { data: reactivated, error: reactivateError } = await supabase
+            .from('group_members')
+            .update({ is_active: true, joined_at: new Date().toISOString() })
+            .eq('group_id', groupIdNum)
+            .eq('user_id', user.id)
+            .select('id');
+
+        if (!reactivateError && reactivated && reactivated.length > 0) {
+            console.log('addUserToGroup: Reactivated previous membership');
+            return true;
+        }
+
         console.log('addUserToGroup: Inserting into group_members...', {
             group_id: groupIdNum,
             user_id: user.id,
@@ -1250,11 +1290,28 @@ export const leaveGroup = async (groupId: string): Promise<boolean> => {
         console.log('leaveGroup: Leaving group:', groupId);
 
         // Set is_active = false στο group_members
-        const { error } = await supabase
+        const { data: updated, error: updateError } = await supabase
             .from('group_members')
             .update({ is_active: false })
             .eq('group_id', groupIdNum)
-            .eq('user_id', user.id);
+            .eq('user_id', user.id)
+            .select('id');
+
+        let error = updateError;
+
+        // The creator of a group has no membership row, so the update changes nothing.
+        // Record the leave with an inactive row, so the group stops showing up for them.
+        if (!error && (!updated || updated.length === 0)) {
+            const { error: insertError } = await supabase
+                .from('group_members')
+                .insert({
+                    group_id: groupIdNum,
+                    user_id: user.id,
+                    is_active: false,
+                    joined_at: new Date().toISOString(),
+                });
+            error = insertError;
+        }
 
         if (error) {
             console.error('Error leaving group:', error);
