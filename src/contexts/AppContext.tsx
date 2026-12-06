@@ -89,7 +89,9 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
     // ========== LISTEN FOR AUTH STATE CHANGES ==========
     // Καθάρισε τα groupData όταν αλλάζει ο user (logout/login)
     useEffect(() => {
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+        // Supabase waits for this callback before finishing sign-in, so awaiting Supabase calls
+        // in here (fetchGroups → getUser) deadlocks the auth lock. Run the work right after instead.
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => { setTimeout(async () => {
             console.log('Auth state change event:', event, 'User:', session?.user?.id || 'none');
             const newUserId = session?.user?.id || null;
             
@@ -507,7 +509,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                     loadingTimeoutRef.current = null;
                 }
             }
-        });
+        }, 0); });
 
         return () => subscription.unsubscribe();
     }, []);
