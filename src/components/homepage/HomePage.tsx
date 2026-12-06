@@ -45,7 +45,11 @@ const HomePage = () => {
           <HowItWorks />
         </>
       )}
-      {session === undefined && <div className="min-h-screen" />}
+      {session === undefined && (
+        <div className="min-h-[70vh] flex items-center justify-center" role="status" aria-label="Loading">
+          <span className="w-8 h-8 rounded-full border-[3px] border-blue-600 border-t-transparent animate-spin" />
+        </div>
+      )}
       <Footer />
     </>
   );
