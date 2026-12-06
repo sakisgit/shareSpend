@@ -1,7 +1,7 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { MenuIcon, CloseIcon, LogOutIcon, SettingsIcon, UsersIcon } from "./icons";
-import useSession from "./useSession";
+import useSession from "../../hooks/useSession";
 
 interface NavItem {
   name: string;

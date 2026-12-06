@@ -1,0 +1,208 @@
+import { Link, useNavigate } from "react-router-dom";
+import type { ReactNode } from "react";
+import { useAppContext } from "../../../contexts/AppContext";
+import { Card, formatEuro, parseAmount } from "../../MainPage/MainData/ui";
+import { SettingsIcon, UsersIcon } from "../../NavBar/icons";
+
+// Home page for logged-in users: a quick overview instead of the marketing page
+const Dashboard = ({ email }: { email: string }) => {
+  const { groups, selectedGroup, selectGroup, groupData, userBalance, expenses } = useAppContext();
+  const navigate = useNavigate();
+
+  const name = groupData.nicknameUser || groupData.userName || email.split("@")[0];
+  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+  const owes = userBalance < -0.005;
+  const owed = userBalance > 0.005;
+
+  const recent = [...expenses]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 5);
+
+  const openGroup = (id: string) => {
+    selectGroup(id);
+    navigate("/mainpage");
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+      {/* Greeting */}
+      <div>
+        <p className="text-sm font-medium text-gray-500">{today}</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight text-gray-900">Welcome back, {name} 👋</h1>
+        <p className="mt-1 text-gray-600">Here's what's happening with your groups.</p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Current group */}
+        <Card className="lg:col-span-2 p-6 flex flex-col">
+          {selectedGroup ? (
+            <>
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Current group</p>
+                  <h2 className="mt-1 text-2xl font-bold text-gray-900 truncate">{selectedGroup.name}</h2>
+                  <p className="text-sm text-gray-500">{groupData.activeUsers} members</p>
+                </div>
+                <Link
+                  to="/mainpage"
+                  className="shrink-0 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm"
+                >
+                  Open group →
+                </Link>
+              </div>
+
+              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                <div
+                  className={`p-4 rounded-xl ring-1 ${
+                    owes ? "bg-red-50 ring-red-200" : owed ? "bg-emerald-50 ring-emerald-200" : "bg-gray-50 ring-gray-200"
+                  }`}
+                >
+                  <p className={`text-sm font-semibold ${owes ? "text-red-700" : owed ? "text-emerald-700" : "text-gray-500"}`}>
+                    {owes ? "You owe" : owed ? "You are owed" : "All square"}
+                  </p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{formatEuro(Math.abs(userBalance))}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-gray-50 ring-1 ring-gray-200">
+                  <p className="text-sm font-medium text-gray-500">Group total</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{formatEuro(groupData.totalGroupExpenses)}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-gray-50 ring-1 ring-gray-200">
+                  <p className="text-sm font-medium text-gray-500">You paid</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{formatEuro(groupData.userExpenses)}</p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+              <img src="/assets/unDrawImages/undraw_selecting-team_zehd.png" alt="" className="h-32 object-contain" />
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">You're not in a group yet</h2>
+                <p className="mt-1 text-gray-600">Create a group for your trip or flat, or join one with its password.</p>
+                <Link
+                  to="/mainpage"
+                  className="mt-4 inline-block px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm"
+                >
+                  Create or join a group
+                </Link>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        {/* Quick actions */}
+        <Card className="p-6">
+          <h2 className="text-lg font-bold text-gray-900">Quick actions</h2>
+          <div className="mt-4 grid gap-2">
+            <QuickAction to="/mainpage" icon={<span className="text-lg font-bold">+</span>} title="Add an expense" text="Log what you paid" />
+            <QuickAction to="/stats" icon={<ChartIcon />} title="View stats" text="Where the money goes" />
+            <QuickAction to="/mainpage#settings" icon={<SettingsIcon size={18} />} title="Settings" text="Profile & group info" />
+            <QuickAction to="/help" icon={<span className="text-base font-bold">?</span>} title="Help" text="Guides & FAQ" />
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Groups */}
+        <Card className="p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-gray-900">Your groups</h2>
+            <span className="text-sm text-gray-500">{groups.length} / 5</span>
+          </div>
+          {groups.length === 0 ? (
+            <p className="mt-4 text-sm text-gray-500">No groups yet.</p>
+          ) : (
+            <ul className="mt-4 space-y-1">
+              {groups.map((g) => {
+                const active = g.id === selectedGroup?.id;
+                return (
+                  <li key={g.id}>
+                    <button
+                      type="button"
+                      onClick={() => openGroup(g.id)}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition ${
+                        active ? "bg-blue-50 ring-1 ring-blue-200" : "hover:bg-gray-50"
+                      }`}
+                    >
+                      <span
+                        className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center ${
+                          active ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        <UsersIcon size={16} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium text-gray-900 truncate">{g.name}</span>
+                        <span className="block text-xs text-gray-500">{g.members} members</span>
+                      </span>
+                      <span className="text-gray-400" aria-hidden="true">
+                        →
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        {/* Recent expenses */}
+        <Card className="lg:col-span-2 p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-gray-900">Recent expenses</h2>
+            {recent.length > 0 && (
+              <Link to="/mainpage" className="text-sm font-medium text-blue-600 hover:text-blue-700">
+                See all →
+              </Link>
+            )}
+          </div>
+          {recent.length === 0 ? (
+            <div className="mt-4 flex flex-col items-center text-center py-6">
+              <img src="/assets/unDrawImages/undraw_personal-finance_xpqg.png" alt="" className="h-24 object-contain opacity-90" />
+              <p className="mt-3 font-medium text-gray-900">No expenses yet</p>
+              <p className="text-sm text-gray-500">
+                {selectedGroup ? `Add the first expense to ${selectedGroup.name}.` : "Join a group to start."}
+              </p>
+            </div>
+          ) : (
+            <ul className="mt-3 divide-y divide-gray-100">
+              {recent.map((e) => (
+                <li key={e.id} className="py-3 flex items-center gap-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-gray-900 truncate">{e.description}</p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {e.userName || "Unknown"} · {e.category}
+                    </p>
+                  </div>
+                  <p className="shrink-0 font-semibold tabular-nums text-gray-900">{formatEuro(parseAmount(e.amount))}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+const QuickAction = ({ to, icon, title, text }: { to: string; icon: ReactNode; title: string; text: string }) => (
+  <Link to={to} className="group flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition">
+    <span className="w-9 h-9 shrink-0 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-100">
+      {icon}
+    </span>
+    <span className="min-w-0">
+      <span className="block font-medium text-gray-900">{title}</span>
+      <span className="block text-xs text-gray-500">{text}</span>
+    </span>
+  </Link>
+);
+
+const ChartIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="18" y1="20" x2="18" y2="10" />
+    <line x1="12" y1="20" x2="12" y2="4" />
+    <line x1="6" y1="20" x2="6" y2="14" />
+  </svg>
+);
+
+export default Dashboard;

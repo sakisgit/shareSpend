@@ -5,9 +5,12 @@ import Hero from "./Hero/Hero";
 import Features from "./Features/Features";
 import HowItWorks from "./HowItWorks/HowItWorks";
 import Footer from "./Footer/Footer";
+import Dashboard from "./Dashboard/Dashboard";
+import useSession from "../../hooks/useSession";
 
 const HomePage = () => {
   const { hash } = useLocation();
+  const session = useSession();
 
   // Scroll to a section (e.g. /#features) when arriving via a link, or to the top otherwise
   useEffect(() => {
@@ -16,14 +19,33 @@ const HomePage = () => {
       return;
     }
     document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" });
-  }, [hash]);
+  }, [hash, session]);
+
+  // Logged in: personal overview. Logged out: the landing page.
+  if (session) {
+    return (
+      <div className="min-h-screen flex flex-col bg-gray-50">
+        <Header />
+        <main className="flex-1">
+          <Dashboard email={session.user.email ?? ""} />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <>
       <Header />
-      <Hero />
-      <Features />
-      <HowItWorks />
+      {/* Wait for the session check, so logged-in users don't see the landing page flash */}
+      {session === null && (
+        <>
+          <Hero />
+          <Features />
+          <HowItWorks />
+        </>
+      )}
+      {session === undefined && <div className="min-h-screen" />}
       <Footer />
     </>
   );

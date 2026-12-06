@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../../supabaseClient/supabaseClient";
+import { supabase } from "../supabaseClient/supabaseClient";
 
 /** Current Supabase session: undefined while loading, null when logged out. */
 const useSession = () => {
