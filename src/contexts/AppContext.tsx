@@ -48,13 +48,21 @@ export interface AppContextType {
     loadGroups: () => Promise<void>;
     joinGroup: (groupPassword: string) => Promise<void>;
     leaveGroup: (groupId: string) => Promise<void>;
+    /** True while the user's groups and expenses are still being loaded */
+    isDataLoading: boolean;
 };
 
 export const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const AppContextProvider = ({children}: {children: React.ReactNode}) => {
 
-    const [loading, setLoading]= useState(false); // Αρχίζει ως false, θα γίνει true μόνο όταν χρειάζεται
+    const [loading, setLoadingState]= useState(false); // Αρχίζει ως false, θα γίνει true μόνο όταν χρειάζεται
+    // Becomes true once the first auth/data check has finished, so pages know when empty data really means "empty"
+    const [hasSettled, setHasSettled] = useState(false);
+    const setLoading = (value: boolean) => {
+        setLoadingState(value);
+        if (!value) setHasSettled(true);
+    };
     const currentUserIdRef = useRef<string | null>(null);
     const mountEffectRanRef = useRef(false);
     const loadingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -91,7 +99,10 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
     useEffect(() => {
         // Supabase waits for this callback before finishing sign-in, so awaiting Supabase calls
         // in here (fetchGroups → getUser) deadlocks the auth lock. Run the work right after instead.
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => { setTimeout(async () => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+            // A new user signed in: their data is about to load, so don't show empty states meanwhile
+            if (session?.user?.id && session.user.id !== currentUserIdRef.current) setHasSettled(false);
+            setTimeout(async () => { try {
             console.log('Auth state change event:', event, 'User:', session?.user?.id || 'none');
             const newUserId = session?.user?.id || null;
             
@@ -509,7 +520,8 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                     loadingTimeoutRef.current = null;
                 }
             }
-        }, 0); });
+        } finally { setHasSettled(true); } }, 0);
+        });
 
         return () => subscription.unsubscribe();
     }, []);
@@ -1579,26 +1591,9 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
         loadGroups,
         joinGroup: joinGroupHandler,
         leaveGroup: leaveGroupHandler,
+        isDataLoading: loading || !hasSettled,
     };
 
-    // Show loading state
-    if (loading) {
-        console.log('AppContext: Rendering loading spinner');
-        return (
-            <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50">
-                <img 
-                    src="/assets/spinner.gif"
-                    alt="Spinner"
-                    className="w-20 h-20 mb-6"
-                />
-                <div className="text-xl font-semibold text-gray-700 animate-pulse">
-                    Loading...
-                </div>
-            </div>
-            
-        );
-    }
-    
     console.log('AppContext: Rendering children, loading =', loading);
 
     return (

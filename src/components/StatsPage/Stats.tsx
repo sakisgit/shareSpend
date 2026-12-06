@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import Footer from "../homepage/Footer/Footer";
 import Header from "../homepage/Header/Header";
+import { Skeleton } from "../MainPage/MainData/ui";
 import { useAppContext } from "../../contexts/AppContext";
 
 // ---------- Design tokens (validated: blue/orange pass CVD + normal-vision checks) ----------
@@ -130,7 +131,7 @@ const axisProps = {
 
 // ---------- Page ----------
 const Stats = () => {
-  const { expenses, groupData, balance, userBalance, selectedGroup } = useAppContext();
+  const { expenses, groupData, balance, userBalance, selectedGroup, isDataLoading } = useAppContext();
 
   const stats = useMemo(() => {
     const items = expenses.map((e) => ({
@@ -218,7 +219,19 @@ const Stats = () => {
           </p>
         </div>
 
-        {!hasData ? (
+        {isDataLoading ? (
+          <div className="space-y-6" role="status" aria-label="Loading statistics">
+            <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-24 rounded-2xl" />
+              ))}
+            </div>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Skeleton className="h-72 rounded-2xl" />
+              <Skeleton className="h-72 rounded-2xl" />
+            </div>
+          </div>
+        ) : !hasData ? (
           <div className="bg-white rounded-2xl shadow-sm ring-1 ring-gray-100 p-12 text-center">
             <img
               src="/assets/unDrawImages/undraw_personal-finance_xpqg.png"

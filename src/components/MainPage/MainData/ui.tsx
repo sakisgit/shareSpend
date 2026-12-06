@@ -104,3 +104,8 @@ export const formatEuro = (n: number) =>
   n.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 
 export const parseAmount = (s: string) => parseFloat(String(s).replace(",", ".")) || 0;
+
+/** Grey pulsing placeholder shown while data loads */
+export const Skeleton = ({ className = "" }: { className?: string }) => (
+  <div className={`animate-pulse rounded-lg bg-gray-200/80 ${className}`} aria-hidden="true" />
+);

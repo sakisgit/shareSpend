@@ -1,12 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAppContext } from "../../../contexts/AppContext";
-import { Card, formatEuro, parseAmount } from "../../MainPage/MainData/ui";
+import { Card, Skeleton, formatEuro, parseAmount } from "../../MainPage/MainData/ui";
 import { SettingsIcon, UsersIcon } from "../../NavBar/icons";
 
 // Home page for logged-in users: a quick overview instead of the marketing page
 const Dashboard = ({ email }: { email: string }) => {
-  const { groups, selectedGroup, selectGroup, groupData, userBalance, expenses } = useAppContext();
+  const { groups, selectedGroup, selectGroup, groupData, userBalance, expenses, isDataLoading } = useAppContext();
   const navigate = useNavigate();
 
   const name = groupData.nicknameUser || groupData.userName || email.split("@")[0];
@@ -23,6 +23,8 @@ const Dashboard = ({ email }: { email: string }) => {
     selectGroup(id);
     navigate("/mainpage");
   };
+
+  if (isDataLoading) return <DashboardSkeleton />;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
@@ -184,6 +186,48 @@ const Dashboard = ({ email }: { email: string }) => {
     </div>
   );
 };
+
+// Same layout as the dashboard, so nothing jumps when the data arrives
+const DashboardSkeleton = () => (
+  <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6" role="status" aria-label="Loading your dashboard">
+    <div>
+      <Skeleton className="h-4 w-40" />
+      <Skeleton className="mt-3 h-8 w-80 max-w-full" />
+      <Skeleton className="mt-3 h-4 w-64 max-w-full" />
+    </div>
+    <div className="grid gap-6 lg:grid-cols-3">
+      <Card className="lg:col-span-2 p-6">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="mt-3 h-7 w-48" />
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-20 rounded-xl" />
+          ))}
+        </div>
+      </Card>
+      <Card className="p-6 space-y-3">
+        <Skeleton className="h-5 w-32" />
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-11 rounded-xl" />
+        ))}
+      </Card>
+    </div>
+    <div className="grid gap-6 lg:grid-cols-3">
+      <Card className="p-6 space-y-3">
+        <Skeleton className="h-5 w-28" />
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-12 rounded-xl" />
+        ))}
+      </Card>
+      <Card className="lg:col-span-2 p-6 space-y-4">
+        <Skeleton className="h-5 w-40" />
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-9" />
+        ))}
+      </Card>
+    </div>
+  </div>
+);
 
 const QuickAction = ({ to, icon, title, text }: { to: string; icon: ReactNode; title: string; text: string }) => (
   <Link to={to} className="group flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition">
