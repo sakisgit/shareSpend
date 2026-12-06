@@ -29,6 +29,74 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? "bg-blue-50 text-blue-700" : "text-gray-700 hover:bg-gray-50"
   }`;
 
+const Avatar = ({ initial }: { initial: string }) => (
+  <span className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white text-sm font-bold flex items-center justify-center">
+    {initial}
+  </span>
+);
+
+// Avatar button with a small dropdown: who is logged in, a shortcut to the group, and log out
+const AccountMenu = ({ email, initial }: { email: string; initial: string }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+
+  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Account menu"
+        aria-expanded={open}
+        className={`flex items-center gap-1.5 p-1 pr-2 rounded-full transition-colors ${
+          open ? "bg-gray-100" : "hover:bg-gray-100"
+        }`}
+      >
+        <Avatar initial={initial} />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`text-gray-500 transition-transform ${open ? "rotate-180" : ""}`}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-xl ring-1 ring-gray-200 overflow-hidden z-50">
+          <div className="px-4 py-3 border-b border-gray-100">
+            <p className="text-xs text-gray-500">Signed in as</p>
+            <p className="text-sm font-semibold text-gray-900 truncate">{email}</p>
+          </div>
+          <div className="py-1">
+            <Link to="/mainpage" className="block px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              My group
+            </Link>
+            <Link
+              to="/logoutpage"
+              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
+            >
+              <LogOutIcon size={16} />
+              Log out
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const NavBar = () => {
   const session = useSession();
   const loggedIn = !!session;
@@ -49,16 +117,13 @@ const NavBar = () => {
     return () => document.removeEventListener("mousedown", onClick);
   }, [isOpen]);
 
+  const email = session?.user?.email ?? "";
+  const initial = (email.charAt(0) || "?").toUpperCase();
+
   // Right-hand actions; hidden until we know whether the user is logged in, to avoid a flash
   const actions =
     session === undefined ? null : loggedIn ? (
-      <Link
-        to="/logoutpage"
-        className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 transition-colors"
-      >
-        <LogOutIcon size={16} />
-        Log out
-      </Link>
+      <AccountMenu email={email} initial={initial} />
     ) : (
       <>
         <Link
@@ -118,13 +183,17 @@ const NavBar = () => {
           {session !== undefined && (
             <div className="px-4 py-3 border-t border-gray-100 flex gap-2">
               {loggedIn ? (
-                <Link
-                  to="/logoutpage"
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 ring-1 ring-red-200 hover:bg-red-50"
-                >
-                  <LogOutIcon size={16} />
-                  Log out
-                </Link>
+                <div className="flex-1 flex items-center gap-3 min-w-0">
+                  <Avatar initial={initial} />
+                  <p className="flex-1 min-w-0 text-sm font-medium text-gray-700 truncate">{email}</p>
+                  <Link
+                    to="/logoutpage"
+                    className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-red-600 hover:bg-red-50"
+                  >
+                    <LogOutIcon size={16} />
+                    Log out
+                  </Link>
+                </div>
               ) : (
                 <>
                   <Link
