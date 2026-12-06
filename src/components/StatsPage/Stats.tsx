@@ -16,7 +16,6 @@ import {
 } from "recharts";
 import Footer from "../homepage/Footer/Footer";
 import Header from "../homepage/Header/Header";
-import StatsNavBar from "../NavBar/StatsNavBar";
 import { useAppContext } from "../../contexts/AppContext";
 
 // ---------- Design tokens (validated: blue/orange pass CVD + normal-vision checks) ----------
@@ -202,7 +201,7 @@ const Stats = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      <Header NavBarComponent={StatsNavBar} />
+      <Header />
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-10">
         {/* Title */}
