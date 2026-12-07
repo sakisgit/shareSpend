@@ -44,8 +44,8 @@ const AddExpense = ({ onAddExpense }: AddExpenseProps) => {
       setDescription("");
       setCategory("");
       setAdded(true);
-    } catch {
-      setError("Couldn't add the expense. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Couldn't add the expense. Please try again.");
     } finally {
       setSaving(false);
     }

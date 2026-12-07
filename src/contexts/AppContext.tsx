@@ -22,6 +22,7 @@ import {
     fetchExpensesByGroup,
     updateExpensesGroupId,
     updateExpensesUserName,
+    findNameClash,
     updateGroupsCreatorName,
     updateGroupNameAndMembers,
     joinGroup as joinGroupService,
@@ -1097,7 +1098,13 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                 if ((userNameChanged || nicknameUserChanged) && newUserName && newUserName.trim() !== '') {
                     // Αν το νέο όνομα είναι διαφορετικό από το προηγούμενο
                     const prevDisplayName = prevNicknameUser || prevUserName;
-                    if (newUserName !== prevDisplayName) {
+                    // Never rename expenses to a name someone else already uses in one of the groups
+                    const clashId = newUserName !== prevDisplayName
+                        ? await findNameClash(newUserName, groups.map(g => g.id))
+                        : null;
+                    if (clashId) {
+                        console.warn('Skipping expense rename: name already used in group', clashId);
+                    } else if (newUserName !== prevDisplayName) {
                         try {
                             console.log('Updating expenses and groups with new userName:', newUserName, '(previous:', prevDisplayName, ')');
                             
@@ -1152,6 +1159,12 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
         category: string,
     ) => {
         const amountNumber = parseFloat(amount.replace(',', '.')) || 0;
+
+        // Two people with the same name in a group would mix up who paid what
+        const myName = (groupData.nicknameUser || groupData.userName || '').trim();
+        if (selectedGroup && myName && (await findNameClash(myName, [selectedGroup.id]))) {
+            throw new Error(`Someone in ${selectedGroup.name} is already called "${myName}". Change your nickname in Settings first.`);
+        }
 
         const newExpense: Expense = {
             id: Date.now(), // Temporary ID

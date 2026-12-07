@@ -1060,6 +1060,39 @@ export const addUserToGroup = async (groupId: string): Promise<boolean> => {
 };
 
 /**
+ * Checks whether someone else already uses this display name in any of the given groups.
+ * Other members' profiles aren't readable, so the names on their expenses are what counts.
+ * @returns the id of the first group with a clash, or null
+ */
+export const findNameClash = async (name: string, groupIds: string[]): Promise<string | null> => {
+    const wanted = name.trim().toLowerCase();
+    if (!wanted || groupIds.length === 0) return null;
+
+    try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return null;
+
+        const ids = groupIds.map((id) => parseInt(id, 10)).filter((id) => !isNaN(id));
+        const { data, error } = await supabase
+            .from('expenses')
+            .select('group_id, user_name')
+            .in('group_id', ids)
+            .neq('user_id', user.id);
+
+        if (error || !data) {
+            if (error) console.error('Error checking name clash:', error);
+            return null;
+        }
+
+        const clash = data.find((e: any) => (e.user_name || '').trim().toLowerCase() === wanted);
+        return clash ? clash.group_id.toString() : null;
+    } catch (error) {
+        console.error('Unexpected error in findNameClash:', error);
+        return null;
+    }
+};
+
+/**
  * Join group με password
  * @param groupPassword - Το password του group
  * @returns Group object αν επιτυχής, null αν error
@@ -1093,7 +1126,15 @@ export const joinGroup = async (groupPassword: string): Promise<Group | null> =>
             return group; // Επιστρέφει το group αλλά δεν είναι error
         }
 
-        // 3. Έλεγχος αν έχει φτάσει το όριο groups
+        // 3. Nobody else in the group may already use the same name
+        const profile = await fetchGroupData();
+        const myName = (profile?.nicknameUser || profile?.userName || '').trim();
+        if (myName && (await findNameClash(myName, [group.id]))) {
+            toast.error(`Someone in "${group.name}" is already called "${myName}"`, 'Change your nickname in Settings, then join again.');
+            return null;
+        }
+
+        // 4. Έλεγχος αν έχει φτάσει το όριο groups
         const { count, error: countError } = await supabase
             .from('group_members')
             .select('*', { count: 'exact', head: true })

@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useAppContext } from "../../../contexts/AppContext";
 import type { GroupData } from "../../../types/types";
 import { Button, Card, formatEuro, inputClass, labelClass } from "./ui";
+import { findNameClash } from "../../../services/supabaseService";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <div>
@@ -15,7 +16,8 @@ const GroupDetails = () => {
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [snapshot, setSnapshot] = useState<GroupData | null>(null);
+  // Edits stay local until Save, so nothing is auto-saved or renamed while typing
+  const [draft, setDraft] = useState<GroupData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -26,35 +28,48 @@ const GroupDetails = () => {
     selectedGroup !== null && groupData.groupName !== "" && groups.some((g) => g.id === selectedGroup.id);
 
   const startEditing = () => {
-    setSnapshot({ ...groupData });
+    setDraft({ ...groupData });
     setError(null);
     setIsEditMode(true);
     setIsOpen(true);
   };
 
-  // Edits go straight into the shared state, so cancelling restores the snapshot
   const handleCancel = () => {
-    if (snapshot) updateGroupData(snapshot);
+    setDraft(null);
     setError(null);
     setIsEditMode(false);
   };
 
   const handleSave = async () => {
+    if (!draft) return;
     setError(null);
-    const activeUsers = Number(groupData.activeUsers);
+    const activeUsers = Number(draft.activeUsers);
 
-    if (!groupData.userName?.trim()) return setError("Please enter your name.");
-    if (groupData.userName.length > 28) return setError("Your name can be up to 28 characters.");
-    if (groupData.nicknameUser.length > 12) return setError("The nickname can be up to 12 characters.");
-    if (groupData.groupName.length > 18) return setError("The group name can be up to 18 characters.");
+    if (!draft.userName?.trim()) return setError("Please enter your name.");
+    if (draft.userName.length > 28) return setError("Your name can be up to 28 characters.");
+    if (draft.nicknameUser.length > 12) return setError("The nickname can be up to 12 characters.");
+    if (draft.groupName.length > 18) return setError("The group name can be up to 18 characters.");
     if (isNaN(activeUsers) || activeUsers < 2 || activeUsers > 10)
       return setError("The number of members must be between 2 and 10.");
 
+    // The name shown on expenses must be unique in every group the user is in
+    const newName = (draft.nicknameUser || draft.userName).trim();
+    const oldName = (groupData.nicknameUser || groupData.userName).trim();
+    if (newName.toLowerCase() !== oldName.toLowerCase()) {
+      setSaving(true);
+      const clashId = await findNameClash(newName, groups.map((g) => g.id));
+      setSaving(false);
+      if (clashId) {
+        const where = groups.find((g) => g.id === clashId)?.name ?? "one of your groups";
+        return setError(`Someone in ${where} is already called "${newName}". Pick another nickname.`);
+      }
+    }
+
     // Only send fields that have a value, so empty ones keep what is stored
     const dataToSave: Partial<GroupData> = {
-      ...(groupData.userName.trim() && { userName: groupData.userName }),
-      ...(groupData.nicknameUser.trim() && { nicknameUser: groupData.nicknameUser }),
-      ...(groupData.groupName.trim() && { groupName: groupData.groupName }),
+      ...(draft.userName.trim() && { userName: draft.userName }),
+      ...(draft.nicknameUser.trim() && { nicknameUser: draft.nicknameUser }),
+      ...(draft.groupName.trim() && { groupName: draft.groupName }),
       activeUsers: activeUsers || 10,
       totalGroupExpenses: groupData.totalGroupExpenses ?? 0,
       totalPaid: groupData.totalPaid ?? 0,
@@ -66,6 +81,7 @@ const GroupDetails = () => {
       updateGroupData({ ...groupData, ...dataToSave });
       await new Promise((resolve) => setTimeout(resolve, 100));
       await saveGroupDataImmediately(dataToSave);
+      setDraft(null);
       setIsEditMode(false);
     } catch (err) {
       console.error("Error saving data:", err);
@@ -76,11 +92,9 @@ const GroupDetails = () => {
   };
 
   const handleInputChange = (field: keyof GroupData, value: string) => {
-    if (field === "activeUsers") {
-      updateGroupData({ activeUsers: parseInt(value) || 2 });
-    } else {
-      updateGroupData({ [field]: value });
-    }
+    setDraft((prev) =>
+      prev && { ...prev, [field]: field === "activeUsers" ? parseInt(value) || 2 : value }
+    );
   };
 
   const handleResetAll = async () => {
@@ -143,7 +157,7 @@ const GroupDetails = () => {
                 </label>
                 <input
                   id="gd-name"
-                  value={groupData.userName}
+                  value={draft?.userName ?? ""}
                   onChange={(e) => handleInputChange("userName", e.target.value)}
                   placeholder="John Doe"
                   maxLength={28}
@@ -156,7 +170,7 @@ const GroupDetails = () => {
                 </label>
                 <input
                   id="gd-nick"
-                  value={groupData.nicknameUser}
+                  value={draft?.nicknameUser ?? ""}
                   onChange={(e) => handleInputChange("nicknameUser", e.target.value)}
                   placeholder="Iron Man"
                   maxLength={12}
@@ -169,7 +183,7 @@ const GroupDetails = () => {
                 </label>
                 <input
                   id="gd-group"
-                  value={groupData.groupName}
+                  value={draft?.groupName ?? ""}
                   onChange={(e) => handleInputChange("groupName", e.target.value)}
                   placeholder="Team Alpha"
                   maxLength={18}
@@ -186,7 +200,7 @@ const GroupDetails = () => {
                   type="number"
                   min={2}
                   max={10}
-                  value={groupData.activeUsers}
+                  value={draft?.activeUsers ?? ""}
                   onChange={(e) => handleInputChange("activeUsers", e.target.value)}
                   disabled={!hasValidGroup}
                   className={inputClass}

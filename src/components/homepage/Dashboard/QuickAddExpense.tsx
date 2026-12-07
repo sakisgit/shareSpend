@@ -33,8 +33,8 @@ const QuickAddExpense = () => {
       setDescription("");
       setCategory("");
       document.getElementById(QUICK_ADD_INPUT_ID)?.focus();
-    } catch {
-      setError("Couldn't add the expense. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Couldn't add the expense. Please try again.");
     } finally {
       setSaving(false);
     }
