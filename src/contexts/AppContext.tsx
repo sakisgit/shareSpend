@@ -27,6 +27,7 @@ import {
     joinGroup as joinGroupService,
     leaveGroup as leaveGroupService,
 } from "../services/supabaseService";
+import { toast } from "../toast/toast";
 
 export interface AppContextType {
     expenses:Expense[];
@@ -817,7 +818,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
         
             // Έλεγχος πριν δημιουργήσει
             if (groups.length >= MAX_GROUPS) {
-                alert(`You have reached the maximum limit of ${MAX_GROUPS} groups. Please delete a group before creating a new one.`);
+                toast.error(`You can have up to ${MAX_GROUPS} groups`, 'Leave a group before creating a new one.');
                 return;
             };
 
@@ -860,6 +861,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
             const newGroup = updatedGroups.find((g: Group) => g.groupPassword === newGroupData.groupPassword);
             if (newGroup) {
                 setSelectedGroup(newGroup);
+                toast.success(`Group "${groupName}" created`, `Share the password ${newGroupData.groupPassword} so friends can join.`);
                 // Φόρτωσε τα expenses του group (θα είναι κενά γιατί είναι νέο group)
                 const groupExpenses = await fetchExpensesByGroup(newGroup.id);
                 setExpenses(groupExpenses);
@@ -871,7 +873,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
 
             console.error('Error in createNewGroup:', error);
             const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-            alert(`Error creating group: ${errorMessage}`);
+            toast.error("Couldn't create the group", errorMessage);
         }
     };
 
@@ -1495,7 +1497,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
 
         } catch (error) {
             console.error('Error in joinGroupHandler:', error);
-            alert('An error occurred while joining the group. Please try again.');
+            toast.error("Couldn't join the group", 'Please try again.');
         }
     };
 
@@ -1511,7 +1513,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
             const success = await leaveGroupService(groupId);
             
             if (!success) {
-                alert("Couldn't leave the group. Please try again.");
+                toast.error("Couldn't leave the group", 'Please try again.');
                 return;
             }
 
@@ -1564,10 +1566,10 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
             }
 
             // Εμφάνισε επιβεβαιωτικό μήνυμα
-            alert(`You left "${groupName}".\n\nThe group no longer appears in your groups and your expenses in it have been deleted.`);
+            toast.success(`You left "${groupName}"`, 'Your expenses in it have been deleted.');
         } catch (error) {
             console.error('Error in leaveGroupHandler:', error);
-            alert('Something went wrong while leaving the group. Please try again.');
+            toast.error('Something went wrong while leaving the group', 'Please try again.');
         }
     };
 

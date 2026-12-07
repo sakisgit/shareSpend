@@ -1,5 +1,6 @@
 
 import { supabase } from '../supabaseClient/supabaseClient';
+import { toast } from '../toast/toast';
 import { Expense, GroupData, Group, GroupSpecificData } from '../types/types';
 
 // ========== GROUP DATA OPERATIONS ==========
@@ -233,7 +234,7 @@ export const upsertGroupData = async (groupData: GroupData): Promise<boolean> =>
           details: error.details,
           hint: error.hint
         });
-        alert('Database error: Some columns may be missing. Please check your database schema. Expected columns: user_name, nickname_user, group_name');
+        toast.error("Couldn't save your profile", 'Database columns are missing (user_name, nickname_user, group_name).');
         return false;
       }
       console.error('Error upserting group data:', error);
@@ -579,7 +580,7 @@ export const createGroup = async (
         const currentCount = (ownGroups || []).filter((g: any) => !leftIds.has(g.id.toString())).length;
 
         if (currentCount >= MAX_GROUPS) {
-            alert(`You have reached the maximum limit of ${MAX_GROUPS} groups. Please delete a group before creating a new one.`);
+            toast.error(`You can have up to ${MAX_GROUPS} groups`, 'Leave a group before creating a new one.');
             return null;
         }
 
@@ -659,13 +660,13 @@ export const createGroup = async (
                 details: error.details,
                 hint: error.hint
             });
-            alert(`Error creating group: ${error.message || 'Unknown error'}`);
+            toast.error("Couldn't create the group", error.message || 'Unknown error');
             return null;
         }
 
         if (!data) {
             console.error('No data returned from createGroup');
-            alert('Error: No data returned when creating group');
+            toast.error("Couldn't create the group", 'The server returned no data. Please try again.');
             return null;
         }
 
@@ -676,7 +677,7 @@ export const createGroup = async (
     } catch (error) {
         console.error('Unexpected error in createGroup:', error);
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        alert(`Unexpected error: ${errorMessage}`);
+        toast.error('Something went wrong', errorMessage);
         return null;
     }
 };
@@ -1066,7 +1067,7 @@ export const joinGroup = async (groupPassword: string): Promise<Group | null> =>
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
             console.error('No user found for joinGroup');
-            alert('No user found. Please log in again.');
+            toast.error('You are logged out', 'Please log in again.');
             return null;
         }
 
@@ -1076,7 +1077,7 @@ export const joinGroup = async (groupPassword: string): Promise<Group | null> =>
         const group = await getGroupByPassword(groupPassword);
         if (!group) {
             console.error('JoinGroup: Group not found with password:', groupPassword);
-            alert('Group not found. Please check the code and try again.');
+            toast.error('Group not found', 'Check the password and try again.');
             return null;
         }
 
@@ -1086,7 +1087,7 @@ export const joinGroup = async (groupPassword: string): Promise<Group | null> =>
         const isMember = await checkIfUserInGroup(group.id);
         if (isMember) {
             console.log('JoinGroup: User is already a member');
-            alert(`You are already a member of "${group.name}"! Loading the group...`);
+            toast.info(`You are already in "${group.name}"`, 'Opening the group…');
             return group; // Επιστρέφει το group αλλά δεν είναι error
         }
 
@@ -1104,7 +1105,7 @@ export const joinGroup = async (groupPassword: string): Promise<Group | null> =>
         const MAX_GROUPS = 5;
         if ((count || 0) >= MAX_GROUPS) {
             console.log('JoinGroup: User has reached max groups limit:', count);
-            alert(`You have reached the maximum limit of ${MAX_GROUPS} groups. Please leave a group before joining a new one.`);
+            toast.error(`You can have up to ${MAX_GROUPS} groups`, 'Leave a group before joining a new one.');
             return null;
         }
 
@@ -1114,16 +1115,16 @@ export const joinGroup = async (groupPassword: string): Promise<Group | null> =>
         const success = await addUserToGroup(group.id);
         if (!success) {
             console.error('JoinGroup: Failed to add user to group');
-            alert('Error joining group. Please try again.');
+            toast.error("Couldn't join the group", 'Please try again.');
             return null;
         }
 
         console.log('JoinGroup: Successfully joined group!');
-        alert(`Successfully joined "${group.name}"!`);
+        toast.success(`You joined "${group.name}"`);
         return group;
     } catch (error) {
         console.error('Unexpected error in joinGroup:', error);
-        alert('An unexpected error occurred. Please try again.');
+        toast.error('Something went wrong', 'Please try again.');
         return null;
     }
 };
