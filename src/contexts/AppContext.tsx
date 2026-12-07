@@ -1511,7 +1511,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
             const success = await leaveGroupService(groupId);
             
             if (!success) {
-                alert('Αποτυχία αποχώρησης από το group. Παρακαλώ δοκίμασε ξανά.');
+                alert("Couldn't leave the group. Please try again.");
                 return;
             }
 
@@ -1564,10 +1564,10 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
             }
 
             // Εμφάνισε επιβεβαιωτικό μήνυμα
-            alert(`Επιτυχής αποχώρηση από το group "${groupName}"!\n\nΤο group δεν εμφανίζεται πια στα "My Groups" και τα έξοδά σου έχουν διαγραφεί.`);
+            alert(`You left "${groupName}".\n\nThe group no longer appears in your groups and your expenses in it have been deleted.`);
         } catch (error) {
             console.error('Error in leaveGroupHandler:', error);
-            alert('Προέκυψε σφάλμα κατά την αποχώρηση από το group. Παρακαλώ δοκίμασε ξανά.');
+            alert('Something went wrong while leaving the group. Please try again.');
         }
     };
 
