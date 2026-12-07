@@ -1,6 +1,21 @@
 import { Link } from "react-router-dom";
+import useSession from "../../../hooks/useSession";
 
-const columns: { title: string; links: { name: string; to: string }[] }[] = [
+// The author's portfolio, linked from the bottom bar
+const PORTFOLIO_URL = "https://sakisdevlab.vercel.app";
+
+type Column = { title: string; links: { name: string; to: string }[] };
+
+const support: Column = {
+  title: "Support",
+  links: [
+    { name: "Help", to: "/help" },
+    { name: "Contact", to: "/contact" },
+  ],
+};
+
+// Logged out: the landing page sections and how to sign up
+const guestColumns: Column[] = [
   {
     title: "Product",
     links: [
@@ -14,55 +29,65 @@ const columns: { title: string; links: { name: string; to: string }[] }[] = [
     links: [
       { name: "Get started", to: "/sharespend" },
       { name: "Log in", to: "/loginpage" },
+    ],
+  },
+  support,
+];
+
+// Logged in: the pages the user actually works in
+const memberColumns: Column[] = [
+  {
+    title: "App",
+    links: [
+      { name: "Home", to: "/" },
       { name: "My group", to: "/mainpage" },
+      { name: "Stats", to: "/stats" },
     ],
   },
   {
-    title: "Support",
+    title: "Account",
     links: [
-      { name: "Help", to: "/help" },
-      { name: "Contact", to: "/contact" },
+      { name: "Settings", to: "/mainpage#settings" },
+      { name: "Log out", to: "/logoutpage" },
     ],
   },
+  support,
 ];
 
-const GitHubIcon = () => (
-  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49l-.01-1.7c-2.78.62-3.37-1.36-3.37-1.36-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.64-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.4 9.4 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9l-.01 2.81c0 .27.18.6.69.49A10.1 10.1 0 0 0 22 12.23C22 6.58 17.52 2 12 2z" />
+const PortfolioIcon = () => (
+  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <line x1="2" y1="12" x2="22" y2="12" />
+    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
   </svg>
 );
 
 const Footer = () => {
   const year = new Date().getFullYear();
+  const session = useSession();
+  const loggedIn = !!session;
+  // Until the session is known, leave out the account links so nothing flashes
+  const columns = loggedIn ? memberColumns : guestColumns.filter((c) => session === null || c.title !== "Account");
 
   return (
     <footer className="bg-gray-950 text-gray-300">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-8">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_2fr]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4 sm:pt-8">
+        <div className="grid gap-4 md:gap-10 md:grid-cols-[1fr_2fr]">
           {/* Brand */}
-          <div className="max-w-sm">
-            <Link to="/" className="inline-flex items-center gap-3" aria-label="ShareSpend home">
-              <img src="/assets/logo/icon.svg" alt="" className="w-10 h-10" />
-              <span className="text-xl font-bold text-white tracking-tight">ShareSpend</span>
+          <div className="max-w-xs">
+            <Link to="/" className="inline-flex items-center gap-2" aria-label="ShareSpend home">
+              <img src="/assets/logo/icon.svg" alt="" className="w-7 h-7" />
+              <span className="text-base font-bold text-white tracking-tight">ShareSpend</span>
             </Link>
-            <p className="mt-4 text-sm leading-relaxed text-gray-400">
-              Split expenses with friends, flatmates and travel buddies. Track who paid what and see
-              who owes whom – free, no ads.
-            </p>
-            <Link
-              to="/sharespend"
-              className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-500 transition"
-            >
-              Get started <span aria-hidden="true">→</span>
-            </Link>
+            <p className="hidden sm:block mt-2 text-sm text-gray-400">Split expenses with friends and see who owes whom – free, no ads.</p>
           </div>
 
           {/* Link columns */}
-          <nav aria-label="Footer" className="grid grid-cols-2 sm:grid-cols-3 gap-8">
+          <nav aria-label="Footer" className="grid grid-cols-3 gap-4 sm:gap-8">
             {columns.map((col) => (
-              <div key={col.title}>
+              <div key={col.title} className="min-w-0">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">{col.title}</h3>
-                <ul className="mt-4 space-y-3 text-sm">
+                <ul className="mt-1.5 space-y-1 text-sm">
                   {col.links.map((l) => (
                     <li key={l.name}>
                       <Link to={l.to} className="text-gray-300 hover:text-white transition-colors">
@@ -77,17 +102,16 @@ const Footer = () => {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col-reverse sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+        <div className="mt-5 pt-3 border-t border-white/10 flex flex-col-reverse sm:flex-row items-center justify-between gap-1.5 text-xs text-gray-500">
           <p>© {year} ShareSpend. All rights reserved.</p>
           <a
-            href="https://github.com/sakisgit/shareSpend"
+            href={PORTFOLIO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="ShareSpend on GitHub"
             className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
           >
-            <GitHubIcon />
-            <span>GitHub</span>
+            <PortfolioIcon />
+            <span>Developer portfolio</span>
           </a>
         </div>
       </div>
