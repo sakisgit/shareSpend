@@ -1,24 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAppContext } from "../../../contexts/AppContext";
 import { Card } from "../../MainPage/MainData/ui";
-
-// Remember per account (in this browser) that the user shared the invite or hid the card
-const storageKey = (email: string, what: "invited" | "dismissed") => `sharespend:setup:${email}:${what}`;
-const readFlag = (key: string) => {
-  try {
-    return localStorage.getItem(key) === "1";
-  } catch {
-    return false;
-  }
-};
-const writeFlag = (key: string) => {
-  try {
-    localStorage.setItem(key, "1");
-  } catch {
-    /* storage not available */
-  }
-};
+import { markInvited, onInvited, readSetupFlag, writeSetupFlag } from "./invite";
 
 interface Step {
   title: string;
@@ -39,11 +23,12 @@ const actionClass =
 // Onboarding checklist for new users; ticks itself off from the user's real data
 const GetSetUp = ({ email }: { email: string }) => {
   const { groupData, groups, selectedGroup, expenses } = useAppContext();
-  const invitedKey = storageKey(email, "invited");
-  const dismissedKey = storageKey(email, "dismissed");
-  const [invited, setInvited] = useState(() => readFlag(invitedKey));
-  const [dismissed, setDismissed] = useState(() => readFlag(dismissedKey));
+  const [invited, setInvited] = useState(() => readSetupFlag(email, "invited"));
+  const [dismissed, setDismissed] = useState(() => readSetupFlag(email, "dismissed"));
   const [copied, setCopied] = useState(false);
+
+  // The invite can also be shared from the group card
+  useEffect(() => onInvited(() => setInvited(true)), []);
 
   const hasProfile = !!groupData.userName.trim() && !!groupData.nicknameUser.trim();
   const hasGroup = groups.length > 0;
@@ -61,8 +46,7 @@ const GetSetUp = ({ email }: { email: string }) => {
     } catch {
       /* clipboard not available: still count it, the password is visible */
     }
-    writeFlag(invitedKey);
-    setInvited(true);
+    markInvited(email);
   };
 
   const steps: Step[] = [
@@ -114,7 +98,7 @@ const GetSetUp = ({ email }: { email: string }) => {
   if (dismissed || doneCount === steps.length) return null;
 
   const dismiss = () => {
-    writeFlag(dismissedKey);
+    writeSetupFlag(email, "dismissed");
     setDismissed(true);
   };
 

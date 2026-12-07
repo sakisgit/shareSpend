@@ -4,6 +4,7 @@ import { useAppContext } from "../../../contexts/AppContext";
 import { Card, Skeleton, formatEuro, parseAmount } from "../../MainPage/MainData/ui";
 import { SettingsIcon, UsersIcon } from "../../NavBar/icons";
 import GetSetUp from "./GetSetUp";
+import InviteFriends from "./InviteFriends";
 import QuickAddExpense, { QUICK_ADD_INPUT_ID } from "./QuickAddExpense";
 
 // Home page for logged-in users: a quick overview instead of the marketing page
@@ -85,6 +86,8 @@ const Dashboard = ({ email }: { email: string }) => {
                   <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{formatEuro(groupData.userExpenses)}</p>
                 </div>
               </div>
+
+              <InviteFriends group={selectedGroup} email={email} />
 
               <QuickAddExpense />
             </>
