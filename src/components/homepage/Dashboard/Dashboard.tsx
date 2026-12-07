@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAppContext } from "../../../contexts/AppContext";
-import { Card, Skeleton, formatEuro, parseAmount } from "../../MainPage/MainData/ui";
+import { Card, CategoryBadge, Skeleton, formatEuro, parseAmount, relativeDate } from "../../MainPage/MainData/ui";
 import { SettingsIcon, UsersIcon } from "../../NavBar/icons";
 import GetSetUp from "./GetSetUp";
 import InviteFriends from "./InviteFriends";
@@ -68,9 +68,10 @@ const Dashboard = ({ email }: { email: string }) => {
                 </Link>
               </div>
 
-              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              {/* Phone: the balance gets a full row, the two totals share the next one */}
+              <div className="mt-6 grid gap-3 grid-cols-2 sm:grid-cols-3">
                 <div
-                  className={`p-4 rounded-xl ring-1 ${
+                  className={`col-span-2 sm:col-span-1 p-4 rounded-xl ring-1 ${
                     owes ? "bg-red-50 ring-red-200" : owed ? "bg-emerald-50 ring-emerald-200" : "bg-gray-50 ring-gray-200"
                   }`}
                 >
@@ -79,13 +80,13 @@ const Dashboard = ({ email }: { email: string }) => {
                   </p>
                   <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{formatEuro(Math.abs(userBalance))}</p>
                 </div>
-                <div className="p-4 rounded-xl bg-gray-50 ring-1 ring-gray-200">
-                  <p className="text-sm font-medium text-gray-500">Group total</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{formatEuro(groupData.totalGroupExpenses)}</p>
+                <div className="p-3 sm:p-4 rounded-xl bg-gray-50 ring-1 ring-gray-200">
+                  <p className="text-xs sm:text-sm font-medium text-gray-500">Group total</p>
+                  <p className="mt-1 text-lg sm:text-2xl font-bold tabular-nums text-gray-900">{formatEuro(groupData.totalGroupExpenses)}</p>
                 </div>
-                <div className="p-4 rounded-xl bg-gray-50 ring-1 ring-gray-200">
-                  <p className="text-sm font-medium text-gray-500">You paid</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{formatEuro(groupData.userExpenses)}</p>
+                <div className="p-3 sm:p-4 rounded-xl bg-gray-50 ring-1 ring-gray-200">
+                  <p className="text-xs sm:text-sm font-medium text-gray-500">You paid</p>
+                  <p className="mt-1 text-lg sm:text-2xl font-bold tabular-nums text-gray-900">{formatEuro(groupData.userExpenses)}</p>
                 </div>
               </div>
 
@@ -113,7 +114,7 @@ const Dashboard = ({ email }: { email: string }) => {
         {/* Quick actions */}
         <Card className="p-6">
           <h2 className="text-lg font-bold text-gray-900">Quick actions</h2>
-          <div className="mt-4 grid gap-2">
+          <div className="mt-4 grid grid-cols-4 gap-2 lg:grid-cols-1">
             <QuickAction
               to="/mainpage"
               onClick={selectedGroup ? focusQuickAdd : undefined}
@@ -211,14 +212,24 @@ const Dashboard = ({ email }: { email: string }) => {
           ) : (
             <ul className="mt-3 divide-y divide-gray-100">
               {recent.map((e) => (
-                <li key={e.id} className="py-3 flex items-center gap-4">
+                <li key={e.id} className="py-3 flex items-center gap-3 sm:gap-4">
+                  <CategoryBadge category={e.category} />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-gray-900 truncate">{e.description}</p>
                     <p className="text-xs text-gray-500 truncate">
-                      {e.userName || "Unknown"} · {e.category}
+                      <span className="font-medium text-gray-600">{e.userName || "Unknown"}</span> · {e.category}
                     </p>
                   </div>
-                  <p className="shrink-0 font-semibold tabular-nums text-gray-900">{formatEuro(parseAmount(e.amount))}</p>
+                  <time
+                    dateTime={isNaN(new Date(e.date).getTime()) ? undefined : new Date(e.date).toISOString()}
+                    className="hidden sm:block shrink-0 text-xs text-gray-500"
+                  >
+                    {relativeDate(e.date)}
+                  </time>
+                  <div className="shrink-0 text-right">
+                    <p className="font-semibold tabular-nums text-gray-900">{formatEuro(parseAmount(e.amount))}</p>
+                    <p className="sm:hidden text-xs text-gray-500">{relativeDate(e.date)}</p>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -241,9 +252,10 @@ const DashboardSkeleton = () => (
       <Card className="lg:col-span-2 p-6">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="mt-3 h-7 w-48" />
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
+        <div className="mt-6 grid gap-3 grid-cols-2 sm:grid-cols-3">
+          <Skeleton className="col-span-2 sm:col-span-1 h-20 rounded-xl" />
+          {[0, 1].map((i) => (
+            <Skeleton key={i} className="h-16 sm:h-20 rounded-xl" />
           ))}
         </div>
       </Card>
@@ -306,15 +318,17 @@ const QuickAction = ({
   title: string;
   text: string;
 }) => {
-  const className = "group w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition";
+  // Below lg: compact tiles in one row (icon over title); lg: a list with descriptions
+  const className =
+    "group w-full flex flex-col lg:flex-row items-center gap-1.5 lg:gap-3 px-1 py-2.5 lg:px-3 rounded-xl text-center lg:text-left hover:bg-gray-50 transition";
   const content = (
     <>
       <span className="w-9 h-9 shrink-0 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-100">
         {icon}
       </span>
       <span className="min-w-0">
-        <span className="block font-medium text-gray-900">{title}</span>
-        <span className="block text-xs text-gray-500">{text}</span>
+        <span className="block text-xs sm:text-sm lg:text-base font-medium text-gray-900 leading-tight">{title}</span>
+        <span className="hidden lg:block text-xs text-gray-500">{text}</span>
       </span>
     </>
   );

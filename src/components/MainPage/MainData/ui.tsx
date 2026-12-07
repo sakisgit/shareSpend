@@ -109,3 +109,49 @@ export const parseAmount = (s: string) => parseFloat(String(s).replace(",", ".")
 export const Skeleton = ({ className = "" }: { className?: string }) => (
   <div className={`animate-pulse rounded-lg bg-gray-200/80 ${className}`} aria-hidden="true" />
 );
+
+// A stable colour per category, so the same category always looks the same
+const badgeColors = [
+  "bg-blue-100 text-blue-700",
+  "bg-orange-100 text-orange-700",
+  "bg-emerald-100 text-emerald-700",
+  "bg-violet-100 text-violet-700",
+  "bg-pink-100 text-pink-700",
+  "bg-amber-100 text-amber-700",
+  "bg-cyan-100 text-cyan-700",
+];
+export const categoryColor = (category: string) => {
+  const key = category.trim().toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return badgeColors[hash % badgeColors.length];
+};
+
+/** Coloured square with the category's first letter */
+export const CategoryBadge = ({ category, className = "w-10 h-10" }: { category: string; className?: string }) => (
+  <span
+    className={`shrink-0 rounded-xl flex items-center justify-center text-sm font-bold ${categoryColor(category)} ${className}`}
+    title={category}
+    aria-hidden="true"
+  >
+    {category.trim().charAt(0).toUpperCase() || "?"}
+  </span>
+);
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+/** "Today", "Yesterday", "3 days ago", then the date itself after a week */
+export const relativeDate = (date: Date | string | undefined, now = new Date()) => {
+  if (!date) return "";
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return "";
+  const days = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    ...(d.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
+};

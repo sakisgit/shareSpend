@@ -1,22 +1,5 @@
 import { useAppContext } from "../../../contexts/AppContext";
-import { Card, formatEuro, parseAmount } from "./ui";
-
-// A stable colour per category, so the same category always looks the same
-const badgeColors = [
-  "bg-blue-100 text-blue-700",
-  "bg-orange-100 text-orange-700",
-  "bg-emerald-100 text-emerald-700",
-  "bg-violet-100 text-violet-700",
-  "bg-pink-100 text-pink-700",
-  "bg-amber-100 text-amber-700",
-  "bg-cyan-100 text-cyan-700",
-];
-const colorFor = (category: string) => {
-  const key = category.trim().toLowerCase();
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-  return badgeColors[hash % badgeColors.length];
-};
+import { Card, CategoryBadge, formatEuro, parseAmount } from "./ui";
 
 const IconButton = ({
   title,
@@ -96,12 +79,7 @@ const ExpenseList = () => {
         <ul className="divide-y divide-gray-100 overflow-y-auto max-h-[28rem]">
           {expenses.map((expense) => (
             <li key={expense.id} className="group px-6 py-3.5 flex items-center gap-4 hover:bg-gray-50 transition-colors">
-              <span
-                className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold ${colorFor(expense.category)}`}
-                aria-hidden="true"
-              >
-                {expense.category.trim().charAt(0).toUpperCase() || "?"}
-              </span>
+              <CategoryBadge category={expense.category} />
 
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-gray-900 truncate">{expense.description}</p>
