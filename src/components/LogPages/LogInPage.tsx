@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../supabaseClient/supabaseClient";
-import AuthLayout, { PasswordInput, Spinner, authButtonClass, authInputClass } from "./AuthLayout";
+import AuthLayout, { OAuthButtons, PasswordInput, Spinner, authButtonClass, authInputClass } from "./AuthLayout";
 
 // Turn Supabase's technical messages into something friendlier
 const friendlyError = (message: string) => {
@@ -50,7 +50,9 @@ const LogInPage = () => {
       <h1 className="text-3xl font-bold tracking-tight text-gray-900">Welcome back</h1>
       <p className="mt-2 text-gray-600">Log in to see your groups and expenses.</p>
 
-      <form onSubmit={handleLogin} className="mt-8 space-y-5">
+      <OAuthButtons />
+
+      <form onSubmit={handleLogin} className="mt-6 space-y-5">
         {error && (
           <p role="alert" className="px-4 py-3 rounded-xl bg-red-50 ring-1 ring-red-200 text-sm text-red-700">
             {error}
@@ -65,7 +67,6 @@ const LogInPage = () => {
             id="email"
             type="email"
             required
-            autoFocus
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

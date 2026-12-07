@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../supabaseClient/supabaseClient";
-import AuthLayout, { PasswordInput, Spinner, authButtonClass, authInputClass } from "./AuthLayout";
+import AuthLayout, { OAuthButtons, PasswordInput, Spinner, authButtonClass, authInputClass } from "./AuthLayout";
 
 const MIN_PASSWORD = 6; // Supabase's default minimum
 
@@ -104,7 +104,9 @@ const SignUpPage = () => {
       <h1 className="text-3xl font-bold tracking-tight text-gray-900">Create your account</h1>
       <p className="mt-2 text-gray-600">Free, no ads. Start splitting expenses in a minute.</p>
 
-      <form onSubmit={handleSignUp} className="mt-8 space-y-5">
+      <OAuthButtons />
+
+      <form onSubmit={handleSignUp} className="mt-6 space-y-5">
         {error && (
           <p role="alert" className="px-4 py-3 rounded-xl bg-red-50 ring-1 ring-red-200 text-sm text-red-700">
             {error}
@@ -119,7 +121,6 @@ const SignUpPage = () => {
             id="signup-email"
             type="email"
             required
-            autoFocus
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
