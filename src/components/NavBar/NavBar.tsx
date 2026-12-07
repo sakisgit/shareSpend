@@ -135,20 +135,12 @@ const NavBar = () => {
     session === undefined ? null : loggedIn ? (
       <AccountMenu email={email} initial={initial} />
     ) : (
-      <>
-        <Link
-          to="/loginpage"
-          className="px-3.5 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 transition-colors"
-        >
-          Log in
-        </Link>
-        <Link
-          to="/sharespend"
-          className="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition-colors"
-        >
-          Get started
-        </Link>
-      </>
+      <Link
+        to="/sharespend"
+        className="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition-colors"
+      >
+        Get started
+      </Link>
     );
 
   return (
@@ -215,12 +207,6 @@ const NavBar = () => {
                 </div>
               ) : (
                 <>
-                  <Link
-                    to="/loginpage"
-                    className="flex-1 text-center px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50"
-                  >
-                    Log in
-                  </Link>
                   <Link
                     to="/sharespend"
                     className="flex-1 text-center px-4 py-2.5 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700"
