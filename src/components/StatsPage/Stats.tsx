@@ -404,7 +404,7 @@ const Stats = () => {
                         dataKey="value"
                         position="right"
                         formatter={(v: any) => euroShort(Number(v))}
-                        style={{ fill: C.textPrimary, fontSize: 12, fontWeight: 600 }}
+                        style={{ fill: "rgb(var(--gray-900))", fontSize: 12, fontWeight: 600 }}
                       />
                     </Bar>
                   </BarChart>
@@ -435,7 +435,7 @@ const Stats = () => {
                         dataKey="value"
                         position="top"
                         formatter={(v: any) => euroShort(Number(v))}
-                        style={{ fill: C.textPrimary, fontSize: 12, fontWeight: 600 }}
+                        style={{ fill: "rgb(var(--gray-900))", fontSize: 12, fontWeight: 600 }}
                       />
                     </Bar>
                   </BarChart>

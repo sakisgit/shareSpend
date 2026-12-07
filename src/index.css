@@ -6,3 +6,25 @@
 html {
   scroll-behavior: smooth;
 }
+
+/* Pages without their own background follow the theme */
+body {
+  @apply bg-white text-gray-900;
+}
+
+/* Charts (recharts sets colours as SVG attributes, which CSS can override) */
+.dark .recharts-cartesian-grid line {
+  stroke: rgb(var(--gray-200));
+}
+.dark .recharts-cartesian-axis-tick-value {
+  fill: rgb(var(--gray-500));
+}
+.dark .recharts-rectangle.recharts-tooltip-cursor {
+  fill: rgb(var(--gray-100));
+}
+.dark .recharts-reference-line line {
+  stroke: rgb(var(--gray-700));
+}
+.dark .recharts-active-dot circle {
+  stroke: rgb(var(--surface));
+}

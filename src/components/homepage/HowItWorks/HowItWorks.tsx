@@ -62,7 +62,7 @@ const HowItWorks = () => {
               <p className="mt-3 text-lg text-blue-100">Create your first group in under a minute – it's free.</p>
               <Link
                 to="/sharespend"
-                className="mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-yellow-400 text-gray-900 font-semibold hover:bg-yellow-300 transition shadow-lg"
+                className="mt-8 palette-light inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-yellow-400 text-gray-900 font-semibold hover:bg-yellow-300 transition shadow-lg"
               >
                 Get started <span aria-hidden="true">→</span>
               </Link>

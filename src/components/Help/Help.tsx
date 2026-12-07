@@ -273,7 +273,7 @@ const HelpPage = () => {
             </div>
             <Link
               to="/contact"
-              className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-yellow-400 text-gray-900 font-semibold hover:bg-yellow-300 transition shadow"
+              className="palette-light shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-yellow-400 text-gray-900 font-semibold hover:bg-yellow-300 transition shadow"
             >
               Contact us <span aria-hidden="true">→</span>
             </Link>

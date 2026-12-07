@@ -85,7 +85,7 @@ const AccountMenu = ({ email, initial }: { email: string; initial: string }) => 
               My group
             </Link>
             <Link
-              to="/mainpage#settings"
+              to="/settings"
               className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
               <SettingsIcon size={16} />
@@ -189,7 +189,7 @@ const NavBar = () => {
                   <Avatar initial={initial} />
                   <p className="flex-1 min-w-0 text-sm font-medium text-gray-700 truncate">{email}</p>
                   <Link
-                    to="/mainpage#settings"
+                    to="/settings"
                     onClick={() => setIsOpen(false)}
                     aria-label="Settings"
                     title="Settings"

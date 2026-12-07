@@ -58,7 +58,7 @@ const GetSetUp = ({ email }: { email: string }) => {
       text: "Your nickname is shown on the expenses you add.",
       done: hasProfile,
       action: (
-        <Link to="/mainpage#settings" className={actionClass}>
+        <Link to="/settings" className={actionClass}>
           Set up
         </Link>
       ),

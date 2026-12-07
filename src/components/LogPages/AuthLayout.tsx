@@ -163,7 +163,7 @@ const highlights = [
 const AuthLayout = ({ children }: { children: ReactNode }) => (
   <div className="min-h-screen grid lg:grid-cols-2 bg-gray-50">
     {/* Brand panel */}
-    <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-blue-600 to-indigo-700 p-12 text-white">
+    <aside className="palette-light relative hidden lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-blue-600 to-indigo-700 p-12 text-white">
       <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-white/10" />
       <div className="absolute -left-16 -bottom-24 w-72 h-72 rounded-full bg-yellow-400/20" />
 
@@ -194,7 +194,8 @@ const AuthLayout = ({ children }: { children: ReactNode }) => (
     <main className="flex flex-col px-4 sm:px-6 py-8">
       <div className="flex items-center justify-between">
         <Link to="/" className="lg:invisible" aria-label="ShareSpend home">
-          <img src="/assets/logo/logo-light.svg" alt="ShareSpend" className="h-10 w-auto" />
+          <img src="/assets/logo/logo-light.svg" alt="ShareSpend" className="h-10 w-auto dark:hidden" />
+          <img src="/assets/logo/logo-on-dark.svg" alt="ShareSpend" className="h-10 w-auto hidden dark:block" />
         </Link>
         <Link to="/" className="text-sm font-medium text-gray-600 hover:text-gray-900">
           ← Back to home

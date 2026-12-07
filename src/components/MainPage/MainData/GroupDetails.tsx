@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAppContext } from "../../../contexts/AppContext";
 import type { GroupData } from "../../../types/types";
 import { Button, Card, formatEuro, inputClass, labelClass } from "./ui";
-import { findNameClash } from "../../../services/supabaseService";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <div>
@@ -45,30 +44,13 @@ const GroupDetails = () => {
     setError(null);
     const activeUsers = Number(draft.activeUsers);
 
-    if (!draft.userName?.trim()) return setError("Please enter your name.");
-    if (draft.userName.length > 28) return setError("Your name can be up to 28 characters.");
-    if (draft.nicknameUser.length > 12) return setError("The nickname can be up to 12 characters.");
     if (draft.groupName.length > 18) return setError("The group name can be up to 18 characters.");
     if (isNaN(activeUsers) || activeUsers < 2 || activeUsers > 10)
       return setError("The number of members must be between 2 and 10.");
 
-    // The name shown on expenses must be unique in every group the user is in
-    const newName = (draft.nicknameUser || draft.userName).trim();
-    const oldName = (groupData.nicknameUser || groupData.userName).trim();
-    if (newName.toLowerCase() !== oldName.toLowerCase()) {
-      setSaving(true);
-      const clashId = await findNameClash(newName, groups.map((g) => g.id));
-      setSaving(false);
-      if (clashId) {
-        const where = groups.find((g) => g.id === clashId)?.name ?? "one of your groups";
-        return setError(`Someone in ${where} is already called "${newName}". Pick another nickname.`);
-      }
-    }
-
-    // Only send fields that have a value, so empty ones keep what is stored
+    // Your name and nickname live in Settings; only group fields are edited here.
+    // Fields left empty keep what is stored.
     const dataToSave: Partial<GroupData> = {
-      ...(draft.userName.trim() && { userName: draft.userName }),
-      ...(draft.nicknameUser.trim() && { nicknameUser: draft.nicknameUser }),
       ...(draft.groupName.trim() && { groupName: draft.groupName }),
       activeUsers: activeUsers || 10,
       totalGroupExpenses: groupData.totalGroupExpenses ?? 0,
@@ -152,32 +134,6 @@ const GroupDetails = () => {
               className="pt-5 grid gap-4 sm:grid-cols-2"
             >
               <div>
-                <label htmlFor="gd-name" className={labelClass}>
-                  Your name
-                </label>
-                <input
-                  id="gd-name"
-                  value={draft?.userName ?? ""}
-                  onChange={(e) => handleInputChange("userName", e.target.value)}
-                  placeholder="John Doe"
-                  maxLength={28}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label htmlFor="gd-nick" className={labelClass}>
-                  Nickname <span className="font-normal text-gray-400">(shown on your expenses)</span>
-                </label>
-                <input
-                  id="gd-nick"
-                  value={draft?.nicknameUser ?? ""}
-                  onChange={(e) => handleInputChange("nicknameUser", e.target.value)}
-                  placeholder="Iron Man"
-                  maxLength={12}
-                  className={inputClass}
-                />
-              </div>
-              <div>
                 <label htmlFor="gd-group" className={labelClass}>
                   Group name
                 </label>
@@ -225,8 +181,12 @@ const GroupDetails = () => {
           ) : (
             <>
               <dl className="pt-5 grid gap-x-8 gap-y-5 grid-cols-2 lg:grid-cols-4">
-                <Field label="Your name">{groupData.userName || <span className="text-gray-400">Not set</span>}</Field>
-                <Field label="Nickname">{groupData.nicknameUser || <span className="text-gray-400">Not set</span>}</Field>
+                <Field label="You appear as">
+                  {groupData.nicknameUser || groupData.userName || <span className="text-gray-400">Not set</span>}{" "}
+                  <Link to="/settings" className="text-sm font-medium text-blue-600 hover:underline">
+                    Edit
+                  </Link>
+                </Field>
                 <Field label="Group">{groupData.groupName || <span className="text-gray-400">No group selected</span>}</Field>
                 <Field label="Members">{groupData.activeUsers}</Field>
                 <Field label="Total paid">{formatEuro(groupData.totalPaid)}</Field>

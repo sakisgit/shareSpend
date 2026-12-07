@@ -123,7 +123,7 @@ const Dashboard = ({ email }: { email: string }) => {
               text="Log what you paid"
             />
             <QuickAction to="/stats" icon={<ChartIcon />} title="View stats" text="Where the money goes" />
-            <QuickAction to="/mainpage#settings" icon={<SettingsIcon size={18} />} title="Settings" text="Profile & group info" />
+            <QuickAction to="/settings" icon={<SettingsIcon size={18} />} title="Settings" text="Profile, theme & password" />
             <QuickAction to="/help" icon={<span className="text-base font-bold">?</span>} title="Help" text="Guides & FAQ" />
           </div>
         </Card>

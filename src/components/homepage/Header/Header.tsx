@@ -8,7 +8,8 @@ const Header = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
         <div className="lg:w-52 shrink-0">
           <Link to="/" className="-ml-1.5 inline-flex items-center" aria-label="ShareSpend home">
-            <img src="/assets/logo/logo-light.svg" alt="ShareSpend" className="h-11 w-auto" />
+            <img src="/assets/logo/logo-light.svg" alt="ShareSpend" className="h-11 w-auto dark:hidden" />
+            <img src="/assets/logo/logo-on-dark.svg" alt="ShareSpend" className="h-11 w-auto hidden dark:block" />
           </Link>
         </div>
         <NavBar />

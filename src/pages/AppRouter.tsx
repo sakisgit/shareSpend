@@ -10,6 +10,7 @@ import MainPage from '../components/MainPage/MainPage';
 import Stats from '../components/StatsPage/Stats';
 import Contact from '../components/Contact/Contact';
 import Help from '../components/Help/Help';
+import SettingsPage from '../components/SettingsPage/SettingsPage';
 import Error from '../components/ErrorPages/Error';
 
 const TitleUpdater = () => {
@@ -31,6 +32,9 @@ const TitleUpdater = () => {
         break;
       case '/mainpage':
         document.title = "Main Page | Share Spend";
+        break;
+      case '/settings':
+        document.title = "Settings | Share Spend";
         break;
       case '/stats':
         document.title = "Statistics | Share Spend";
@@ -70,6 +74,15 @@ const AppRouter = () => {
                     <MainPage />
                   </ProtectedRoute>
                 } 
+              />
+
+              <Route
+                path='/settings'
+                element={
+                  <ProtectedRoute>
+                    <SettingsPage />
+                  </ProtectedRoute>
+                }
               />
 
               <Route path='/logoutpage' element={<ShareSpendPage/>}/>

@@ -47,7 +47,7 @@ const memberColumns: Column[] = [
   {
     title: "Account",
     links: [
-      { name: "Settings", to: "/mainpage#settings" },
+      { name: "Settings", to: "/settings" },
       { name: "Log out", to: "/logoutpage" },
     ],
   },
@@ -70,7 +70,7 @@ const Footer = () => {
   const columns = loggedIn ? memberColumns : guestColumns.filter((c) => session === null || c.title !== "Account");
 
   return (
-    <footer className="bg-gray-950 text-gray-300">
+    <footer className="palette-light bg-gray-950 text-gray-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4 sm:pt-8">
         <div className="grid gap-4 md:gap-10 md:grid-cols-[1fr_2fr]">
           {/* Brand */}
