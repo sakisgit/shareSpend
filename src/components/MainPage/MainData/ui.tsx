@@ -47,7 +47,7 @@ export const Button = ({
     disabled={disabled}
     title={title}
     aria-label={title}
-    className={`inline-flex items-center justify-center gap-1.5 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${
+    className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${
       small ? "px-3 py-1.5 text-sm" : "px-4 py-2.5 text-sm"
     } ${variants[variant]} ${className}`}
   >
@@ -101,7 +101,7 @@ export const Modal = ({
 };
 
 export const formatEuro = (n: number) =>
-  n.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  n.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "\u00A0€"; // never split "€" onto its own line
 
 export const parseAmount = (s: string) => parseFloat(String(s).replace(",", ".")) || 0;
 

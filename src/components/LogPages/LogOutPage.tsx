@@ -77,7 +77,7 @@ const LogOutPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-        <main className="flex-1 bg-gradient-to-b from-blue-50/70 to-gray-50">
+        <main className="flex-1 overflow-x-hidden bg-gradient-to-b from-blue-50/70 to-gray-50">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-24 grid md:grid-cols-2 gap-12 items-center">
                 {/* Welcome */}
                 <div className="text-center md:text-left">

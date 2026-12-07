@@ -36,7 +36,7 @@ const C = {
 const MAX_CATEGORIES = 7; // anything beyond folds into "Other"
 
 const euro = (n: number) =>
-  `${n.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  `${n.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00A0€`;
 // Non-breaking space keeps chart labels like "297 €" on one line
 const euroShort = (n: number) =>
   n >= 1000
@@ -131,7 +131,7 @@ const computeStats = (expenses: Expense[]) => {
     .map(([day, v]) => {
       running += v;
       return {
-        name: new Date(day).toLocaleDateString("el-GR", { day: "numeric", month: "short" }),
+        name: new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
         value: Math.round(running * 100) / 100,
       };
     });
@@ -172,9 +172,9 @@ const StatTile = ({
   const toneClass =
     tone === "good" ? "text-green-700" : tone === "critical" ? "text-red-600" : "text-gray-900";
   return (
-    <div className="bg-white rounded-2xl shadow-sm ring-1 ring-gray-100 p-5">
-      <p className="text-sm font-medium text-gray-500">{label}</p>
-      <p className={`text-3xl font-bold tracking-tight mt-2 tabular-nums ${toneClass}`}>{value}</p>
+    <div className="bg-white rounded-2xl shadow-sm ring-1 ring-gray-100 p-4 sm:p-5 min-w-0">
+      <p className="text-xs sm:text-sm font-medium text-gray-500">{label}</p>
+      <p className={`text-xl sm:text-3xl font-bold tracking-tight mt-1 sm:mt-2 tabular-nums whitespace-nowrap ${toneClass}`}>{value}</p>
       {hint && <p className="text-xs text-gray-500 mt-1">{hint}</p>}
     </div>
   );
@@ -323,7 +323,7 @@ const Stats = () => {
         ) : (
           <>
             {/* KPI tiles */}
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <StatTile
                 label="Group total"
                 value={euro(stats.total)}
@@ -425,12 +425,6 @@ const Stats = () => {
                         y={balance}
                         stroke={C.textPrimary}
                         strokeDasharray="4 4"
-                        label={{
-                          value: `Fair share ${euroShort(balance)}`,
-                          position: "insideTopRight",
-                          fill: C.textSecondary,
-                          fontSize: 12,
-                        }}
                       />
                     )}
                     <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={48} animationDuration={700}>
@@ -446,13 +440,18 @@ const Stats = () => {
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
-                <div className="flex gap-5 mt-3 text-sm text-gray-600">
+                <div className="flex flex-wrap gap-x-5 gap-y-2 mt-3 text-sm text-gray-600">
                   <span className="flex items-center gap-2">
                     <span className="w-3 h-3 rounded-sm" style={{ background: C.series2 }} /> You
                   </span>
                   <span className="flex items-center gap-2">
                     <span className="w-3 h-3 rounded-sm" style={{ background: C.series1 }} /> Other members
                   </span>
+                  {balance > 0 && (
+                    <span className="flex items-center gap-2">
+                      <span className="w-4 border-t-2 border-dashed border-gray-700" /> Fair share {euro(balance)}
+                    </span>
+                  )}
                 </div>
                 <DataTable rows={stats.members} nameHeader="Member" />
               </Card>

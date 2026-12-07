@@ -78,7 +78,7 @@ const ExpenseList = () => {
       ) : (
         <ul className="divide-y divide-gray-100 overflow-y-auto max-h-[28rem]">
           {expenses.map((expense) => (
-            <li key={expense.id} className="group px-6 py-3.5 flex items-center gap-4 hover:bg-gray-50 transition-colors">
+            <li key={expense.id} className="group px-4 sm:px-6 py-3.5 flex items-center gap-3 sm:gap-4 hover:bg-gray-50 transition-colors">
               <CategoryBadge category={expense.category} />
 
               <div className="min-w-0 flex-1">
@@ -92,18 +92,22 @@ const ExpenseList = () => {
                 </p>
               </div>
 
-              <p className="shrink-0 font-semibold text-gray-900 tabular-nums">{formatEuro(parseAmount(expense.amount))}</p>
+              {/* Phone: amount above the buttons, so the description keeps its room */}
+              <div className="shrink-0 flex flex-col items-end sm:flex-row sm:items-center sm:gap-4">
+                <p className="font-semibold text-gray-900 tabular-nums whitespace-nowrap">{formatEuro(parseAmount(expense.amount))}</p>
 
-              <div className="shrink-0 flex sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity">
-                <IconButton title="Mark as paid back" onClick={() => handleCheck(expense.id)} className="hover:text-emerald-600 hover:bg-emerald-50">
-                  <polyline points="20 6 9 17 4 12" />
-                </IconButton>
-                <IconButton title="Delete expense" onClick={() => handleDelete(expense.id, expense.description)} className="hover:text-red-600 hover:bg-red-50">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                  <path d="M10 11v6M14 11v6" />
-                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                </IconButton>
+                {/* Buttons hide until hover only on devices that can hover; touch screens always see them */}
+                <div className="-mr-2 sm:mr-0 flex [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100 [@media(hover:hover)]:sm:focus-within:opacity-100 transition-opacity">
+                  <IconButton title="Mark as paid back" onClick={() => handleCheck(expense.id)} className="hover:text-emerald-600 hover:bg-emerald-50">
+                    <polyline points="20 6 9 17 4 12" />
+                  </IconButton>
+                  <IconButton title="Delete expense" onClick={() => handleDelete(expense.id, expense.description)} className="hover:text-red-600 hover:bg-red-50">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                  </IconButton>
+                </div>
               </div>
             </li>
           ))}

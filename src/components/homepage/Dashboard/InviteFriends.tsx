@@ -57,7 +57,7 @@ const InviteFriends = ({ group, email }: { group: Group; email: string }) => {
         <p className="text-sm font-semibold text-gray-900">Invite friends</p>
         <p className="text-xs text-gray-600">They log in, tap Join group and enter this password.</p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <code className="px-2.5 py-1.5 rounded-lg bg-white ring-1 ring-blue-100 font-mono font-semibold text-gray-900 select-all">
           {group.groupPassword}
         </code>
@@ -71,7 +71,7 @@ const InviteFriends = ({ group, email }: { group: Group; email: string }) => {
         <button
           type="button"
           onClick={shareInvite}
-          className="ml-auto sm:ml-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition"
+          className="ml-auto sm:ml-0 flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition"
         >
           <ShareIcon />
           Share invite

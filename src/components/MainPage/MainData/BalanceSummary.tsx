@@ -1,10 +1,10 @@
 import { useAppContext } from "../../../contexts/AppContext";
 import { Button, formatEuro } from "./ui";
 
-const Tile = ({ label, value, hint }: { label: string; value: string; hint: string }) => (
-  <div className="p-3.5 sm:p-5 rounded-2xl bg-white ring-1 ring-gray-200 shadow-sm min-w-0">
+const Tile = ({ label, value, hint, className = "" }: { label: string; value: string; hint: string; className?: string }) => (
+  <div className={`p-3.5 sm:p-5 rounded-2xl bg-white ring-1 ring-gray-200 shadow-sm min-w-0 ${className}`}>
     <p className="text-xs sm:text-sm font-medium text-gray-500">{label}</p>
-    <p className="mt-1 text-base sm:text-2xl font-bold tracking-tight text-gray-900 tabular-nums">{value}</p>
+    <p className="mt-1 text-lg sm:text-2xl font-bold tracking-tight text-gray-900 tabular-nums whitespace-nowrap">{value}</p>
     <p className="mt-1 hidden sm:block text-xs text-gray-500">{hint}</p>
   </div>
 );
@@ -22,9 +22,10 @@ const BalanceSummary = () => {
   };
 
   return (
-    <div className="grid gap-3 sm:gap-4 grid-cols-3 lg:grid-cols-4">
+    <div className="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
       <Tile
         label="Group total"
+        className="col-span-2 sm:col-span-1"
         value={formatEuro(groupData.totalGroupExpenses)}
         hint={selectedGroup ? `All expenses in ${selectedGroup.name}` : "No group selected"}
       />
@@ -41,7 +42,7 @@ const BalanceSummary = () => {
 
       {/* Balance */}
       <div
-        className={`col-span-3 lg:col-span-1 order-first lg:order-none p-5 rounded-2xl ring-1 shadow-sm flex flex-col ${
+        className={`col-span-2 sm:col-span-3 lg:col-span-1 order-first lg:order-none p-5 rounded-2xl ring-1 shadow-sm flex flex-col ${
           owes ? "bg-red-50 ring-red-200" : owed ? "bg-emerald-50 ring-emerald-200" : "bg-white ring-gray-200"
         }`}
       >
@@ -49,13 +50,13 @@ const BalanceSummary = () => {
           {owes ? "▼ You owe" : owed ? "▲ You are owed" : "● All square"}
         </p>
         <p
-          className={`mt-1 text-2xl font-bold tracking-tight tabular-nums ${
+          className={`mt-1 text-2xl font-bold tracking-tight tabular-nums whitespace-nowrap ${
             owes ? "text-red-800" : owed ? "text-emerald-800" : "text-gray-900"
           }`}
         >
           {formatEuro(Math.abs(userBalance))}
         </p>
-        <div className="mt-auto pt-2 flex items-center justify-between gap-2">
+        <div className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-gray-500">
             {owes ? "Pay this to the group" : owed ? "Others owe you this" : "Nothing to settle"}
           </p>

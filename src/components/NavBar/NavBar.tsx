@@ -164,8 +164,8 @@ const NavBar = () => {
         ))}
       </ul>
 
-      {/* Desktop actions (fixed width keeps the links centred) */}
-      <div className="hidden md:flex items-center justify-end gap-2 md:w-52">{actions}</div>
+      {/* Desktop actions (fixed width on large screens keeps the links centred) */}
+      <div className="hidden md:flex items-center justify-end gap-2 lg:w-52">{actions}</div>
 
       {/* Mobile toggle */}
       <button

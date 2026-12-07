@@ -49,7 +49,7 @@ const Dashboard = ({ email }: { email: string }) => {
 
       <GetSetUp email={email} />
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
         {/* Current group */}
         <Card className="lg:col-span-2 p-6 flex flex-col">
           {selectedGroup ? (
@@ -57,12 +57,12 @@ const Dashboard = ({ email }: { email: string }) => {
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Current group</p>
-                  <h2 className="mt-1 text-2xl font-bold text-gray-900 truncate">{selectedGroup.name}</h2>
+                  <h2 className="mt-1 text-xl sm:text-2xl font-bold text-gray-900 break-words">{selectedGroup.name}</h2>
                   <p className="text-sm text-gray-500">{groupData.activeUsers} members</p>
                 </div>
                 <Link
                   to="/mainpage"
-                  className="shrink-0 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm"
+                  className="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm"
                 >
                   Open group →
                 </Link>
@@ -129,7 +129,7 @@ const Dashboard = ({ email }: { email: string }) => {
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
         {/* Groups */}
         <Card className="p-6">
           <div className="flex items-center justify-between">
