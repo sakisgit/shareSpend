@@ -28,6 +28,7 @@ import {
     leaveGroup as leaveGroupService,
 } from "../services/supabaseService";
 import { toast } from "../toast/toast";
+import { isOwnExpense } from "../utils/expenses";
 
 export interface AppContextType {
     expenses:Expense[];
@@ -193,7 +194,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                                         const currentUserName = loadedGroupData.nicknameUser || loadedGroupData.userName || '';
                                         return {
                                             totalGroupExpenses: acc.totalGroupExpenses + amount,
-                                            userExpenses: acc.userExpenses + (exp.userName === currentUserName ? amount : 0)
+                                            userExpenses: acc.userExpenses + (isOwnExpense(exp, currentUserIdRef.current, currentUserName) ? amount : 0)
                                         };
                                     }, { totalGroupExpenses: 0, userExpenses: 0 });
                                     
@@ -374,7 +375,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                                 const currentUserName = loadedGroupData?.nicknameUser || loadedGroupData?.userName || '';
                                 return {
                                     totalGroupExpenses: acc.totalGroupExpenses + amount,
-                                    userExpenses: acc.userExpenses + (exp.userName === currentUserName ? amount : 0)
+                                    userExpenses: acc.userExpenses + (isOwnExpense(exp, currentUserIdRef.current, currentUserName) ? amount : 0)
                                 };
                             }, { totalGroupExpenses: 0, userExpenses: 0 });
                             
@@ -690,7 +691,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                             const currentUserName = loadedGroupData?.nicknameUser || loadedGroupData?.userName || '';
                             return {
                                 totalGroupExpenses: acc.totalGroupExpenses + amount,
-                                userExpenses: acc.userExpenses + (exp.userName === currentUserName ? amount : 0)
+                                userExpenses: acc.userExpenses + (isOwnExpense(exp, currentUserIdRef.current, currentUserName) ? amount : 0)
                             };
                         }, { totalGroupExpenses: 0, userExpenses: 0 });
                         
@@ -749,7 +750,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                             const currentUserName = retryGroupData?.nicknameUser || retryGroupData?.userName || '';
                             return {
                                 totalGroupExpenses: acc.totalGroupExpenses + amount,
-                                userExpenses: acc.userExpenses + (exp.userName === currentUserName ? amount : 0)
+                                userExpenses: acc.userExpenses + (isOwnExpense(exp, currentUserIdRef.current, currentUserName) ? amount : 0)
                             };
                         }, { totalGroupExpenses: 0, userExpenses: 0 });
                         
@@ -896,7 +897,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
             const currentUserName = groupData.nicknameUser || groupData.userName || '';
             return {
                 totalGroupExpenses: acc.totalGroupExpenses + amount,
-                userExpenses: acc.userExpenses + (exp.userName === currentUserName ? amount : 0)
+                userExpenses: acc.userExpenses + (isOwnExpense(exp, currentUserIdRef.current, currentUserName) ? amount : 0)
             };
         }, { totalGroupExpenses: 0, userExpenses: 0 });
 
@@ -1104,11 +1105,13 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                             const [updateExpensesResult] = await Promise.all([
                                 updateExpensesUserName(newUserName),
                                 // Ενημέρωσε το local state (expenses array) αμέσως
+                                // Only the user's own expenses get the new name, not the other members'
                                 Promise.resolve(setExpenses((prevExpenses) => 
-                                    prevExpenses.map(exp => ({
-                                        ...exp,
-                                        userName: newUserName
-                                    }))
+                                    prevExpenses.map(exp =>
+                                        isOwnExpense(exp, currentUserIdRef.current, prevDisplayName)
+                                            ? { ...exp, userName: newUserName }
+                                            : exp
+                                    )
                                 ))
                             ]);
                             
@@ -1156,6 +1159,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
             description: description,
             category: category,
             userName: groupData.nicknameUser || groupData.userName || '',
+            userId: currentUserIdRef.current || undefined,
             date: new Date(),
             groupId: selectedGroup?.id || undefined // Προσθήκη groupId αν υπάρχει επιλεγμένο group
         };
@@ -1197,7 +1201,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                                 const currentUserName = groupData.nicknameUser || groupData.userName || '';
                                 return {
                                     totalGroupExpenses: acc.totalGroupExpenses + amount,
-                                    userExpenses: acc.userExpenses + (exp.userName === currentUserName ? amount : 0)
+                                    userExpenses: acc.userExpenses + (isOwnExpense(exp, currentUserIdRef.current, currentUserName) ? amount : 0)
                                 };
                             }, { totalGroupExpenses: 0, userExpenses: 0 });
                             
@@ -1258,7 +1262,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                             const currentUserName = groupData.nicknameUser || groupData.userName || '';
                             return {
                                 totalGroupExpenses: acc.totalGroupExpenses + amount,
-                                userExpenses: acc.userExpenses + (exp.userName === currentUserName ? amount : 0)
+                                userExpenses: acc.userExpenses + (isOwnExpense(exp, currentUserIdRef.current, currentUserName) ? amount : 0)
                             };
                         }, { totalGroupExpenses: 0, userExpenses: 0 });
                         
@@ -1478,7 +1482,7 @@ const AppContextProvider = ({children}: {children: React.ReactNode}) => {
                 return {
                     totalGroupExpenses: acc.totalGroupExpenses + amount,
                     // Προσθέτει στο userExpenses μόνο αν το userName ταιριάζει
-                    userExpenses: acc.userExpenses + (currentUserName && exp.userName === currentUserName ? amount : 0)
+                    userExpenses: acc.userExpenses + (isOwnExpense(exp, currentUserIdRef.current, currentUserName) ? amount : 0)
                 };
             }, { totalGroupExpenses: 0, userExpenses: 0 });
 

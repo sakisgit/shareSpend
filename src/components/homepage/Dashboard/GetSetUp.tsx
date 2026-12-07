@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { useAppContext } from "../../../contexts/AppContext";
 import { Card } from "../../MainPage/MainData/ui";
 import { markInvited, onInvited, readSetupFlag, writeSetupFlag } from "./invite";
+import { isOwnExpense } from "../../../utils/expenses";
+import useSession from "../../../hooks/useSession";
 
 interface Step {
   title: string;
@@ -34,7 +36,8 @@ const GetSetUp = ({ email }: { email: string }) => {
   const hasGroup = groups.length > 0;
   const me = (groupData.nicknameUser || groupData.userName).trim();
   // Someone else adding an expense also proves the invite worked
-  const friendsJoined = expenses.some((e) => e.userName && e.userName !== me);
+  const userId = useSession()?.user.id;
+  const friendsJoined = expenses.some((e) => !isOwnExpense(e, userId, me));
   const hasExpense = expenses.length > 0 || groupData.totalPaid > 0;
 
   const copyInvite = async () => {

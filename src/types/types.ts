@@ -26,6 +26,7 @@ export interface Expense {
     userName:string,
     date:Date,
     groupId?: string; // Optional group ID
+    userId?: string; // Account id of whoever added it
 };
 
 export interface Group {

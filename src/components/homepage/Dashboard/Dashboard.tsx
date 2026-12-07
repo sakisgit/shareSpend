@@ -5,12 +5,14 @@ import { Card, Skeleton, formatEuro, parseAmount } from "../../MainPage/MainData
 import { SettingsIcon, UsersIcon } from "../../NavBar/icons";
 import GetSetUp from "./GetSetUp";
 import InviteFriends from "./InviteFriends";
+import useGroupBalances, { type GroupBalance } from "./useGroupBalances";
 import QuickAddExpense, { QUICK_ADD_INPUT_ID } from "./QuickAddExpense";
 
 // Home page for logged-in users: a quick overview instead of the marketing page
 const Dashboard = ({ email }: { email: string }) => {
   const { groups, selectedGroup, selectGroup, groupData, userBalance, expenses, isDataLoading } = useAppContext();
   const navigate = useNavigate();
+  const balances = useGroupBalances();
 
   const name = groupData.nicknameUser || groupData.userName || email.split("@")[0];
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -133,10 +135,30 @@ const Dashboard = ({ email }: { email: string }) => {
             <h2 className="text-lg font-bold text-gray-900">Your groups</h2>
             <span className="text-sm text-gray-500">{groups.length} / 5</span>
           </div>
+          {groups.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="p-3 rounded-xl bg-red-50 ring-1 ring-red-100">
+                <p className="text-xs font-medium text-red-700">You owe</p>
+                {balances.loading ? (
+                  <Skeleton className="mt-1.5 h-5 w-20" />
+                ) : (
+                  <p className="mt-0.5 text-lg font-bold tabular-nums text-red-800">{formatEuro(balances.youOwe)}</p>
+                )}
+              </div>
+              <div className="p-3 rounded-xl bg-emerald-50 ring-1 ring-emerald-100">
+                <p className="text-xs font-medium text-emerald-700">You are owed</p>
+                {balances.loading ? (
+                  <Skeleton className="mt-1.5 h-5 w-20" />
+                ) : (
+                  <p className="mt-0.5 text-lg font-bold tabular-nums text-emerald-800">{formatEuro(balances.owedToYou)}</p>
+                )}
+              </div>
+            </div>
+          )}
           {groups.length === 0 ? (
             <p className="mt-4 text-sm text-gray-500">No groups yet.</p>
           ) : (
-            <ul className="mt-4 space-y-1">
+            <ul className="mt-3 space-y-1">
               {groups.map((g) => {
                 const active = g.id === selectedGroup?.id;
                 return (
@@ -159,9 +181,7 @@ const Dashboard = ({ email }: { email: string }) => {
                         <span className="block font-medium text-gray-900 truncate">{g.name}</span>
                         <span className="block text-xs text-gray-500">{g.members} members</span>
                       </span>
-                      <span className="text-gray-400" aria-hidden="true">
-                        →
-                      </span>
+                      <BalancePill balance={balances.byGroup[g.id]} />
                     </button>
                   </li>
                 );
@@ -250,6 +270,27 @@ const DashboardSkeleton = () => (
     </div>
   </div>
 );
+
+// The user's balance in one group: green when owed, red when owing
+const BalancePill = ({ balance }: { balance?: GroupBalance }) => {
+  if (!balance) return <Skeleton className="h-6 w-16 rounded-full" />;
+  const { balance: b } = balance;
+  if (Math.abs(b) < 0.005) {
+    return <span className="shrink-0 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Settled</span>;
+  }
+  const owed = b > 0;
+  return (
+    <span
+      className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
+        owed ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"
+      }`}
+      title={owed ? "Others owe you" : "You owe"}
+    >
+      {owed ? "+" : "−"}
+      {formatEuro(Math.abs(b))}
+    </span>
+  );
+};
 
 const QuickAction = ({
   to,

@@ -299,6 +299,7 @@ export const fetchExpenses = async (): Promise<Expense[]> => {
       description: exp.description,
       category: exp.category,
       userName: exp.user_name || '',
+      userId: exp.user_id || undefined,
       date: new Date(exp.date),
     }));
   } catch (error) {
@@ -349,6 +350,7 @@ export const fetchExpensesByGroup = async (groupId: string): Promise<Expense[]> 
       description: exp.description,
       category: exp.category,
       userName: exp.user_name || '',
+      userId: exp.user_id || undefined,
       date: new Date(exp.date),
       groupId: exp.group_id?.toString() || groupId,
     }));
