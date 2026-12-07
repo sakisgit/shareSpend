@@ -70,7 +70,7 @@ const LogOutPage = () => {
     }
 
     const steps = [
-        { title: "Log in", text: "Sign in with your email and password." },
+        { title: "Create an account", text: "Sign up with your email, or log in if you have one." },
         { title: "Create or join a group", text: "Start a group or join one with its password." },
         { title: "Add expenses", text: "Log what you pay and see who owes whom." },
     ];
@@ -86,13 +86,20 @@ const LogOutPage = () => {
                         Welcome to <span className="text-blue-600">ShareSpend</span>
                     </h1>
                     <p className="mt-4 text-lg text-gray-600 max-w-md mx-auto md:mx-0">
-                        Log in to see your groups, add expenses and settle up with your friends.
+                        Create a free account or log in to see your groups, add expenses and settle up with your friends.
                     </p>
 
                     <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center md:justify-start">
                         <Link
-                            to="/loginpage"
+                            to="/signup"
                             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold shadow-lg shadow-blue-600/20 hover:bg-blue-700 transition"
+                        >
+                            Create account
+                            <span aria-hidden="true">→</span>
+                        </Link>
+                        <Link
+                            to="/loginpage"
+                            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-gray-800 font-semibold ring-1 ring-gray-200 hover:bg-gray-50 transition"
                         >
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
@@ -101,20 +108,13 @@ const LogOutPage = () => {
                             </svg>
                             Log in
                         </Link>
-                        <Link
-                            to="/help"
-                            className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-white text-gray-800 font-semibold ring-1 ring-gray-200 hover:bg-gray-50 transition"
-                        >
-                            How it works
-                        </Link>
                     </div>
 
                     <p className="mt-6 text-sm text-gray-500">
-                        No account yet?{" "}
-                        <Link to="/contact" className="font-semibold text-blue-600 hover:underline">
-                            Contact us
-                        </Link>{" "}
-                        and we'll set one up.
+                        New here?{" "}
+                        <Link to="/help" className="font-semibold text-blue-600 hover:underline">
+                            See how it works
+                        </Link>
                     </p>
                 </div>
 

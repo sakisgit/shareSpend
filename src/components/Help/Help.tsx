@@ -32,7 +32,7 @@ const guides: Guide[] = [
   {
     id: "getting-started",
     title: "Getting started",
-    summary: "Log in and find your way around.",
+    summary: "Create an account, log in and find your way around.",
     icon: (
       <Icon>
         <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
@@ -42,7 +42,7 @@ const guides: Guide[] = [
     ),
     steps: [
       <>
-        Click <strong>Get started</strong> in the menu, then <strong>Log in</strong>.
+        New here? Click <strong>Get started</strong>, then <strong>Create account</strong>. Already have one? Click <strong>Log in</strong>.
       </>,
       <>Enter your email and password. Tick “Remember me” to stay signed in on this device.</>,
       <>
@@ -148,8 +148,8 @@ const faqs: { q: string; a: ReactNode }[] = [
     q: "How do I create an account?",
     a: (
       <>
-        There is no sign-up page in the app yet. <Link to="/contact" className="text-blue-600 hover:underline">Contact
-        us</Link> and we'll set one up for you.
+        Go to <Link to="/signup" className="text-blue-600 hover:underline">Create account</Link>, enter your email
+        and a password, then open the confirmation link we email you.
       </>
     ),
   },

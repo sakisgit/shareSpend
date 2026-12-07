@@ -27,7 +27,7 @@ const guestColumns: Column[] = [
   {
     title: "Account",
     links: [
-      { name: "Get started", to: "/sharespend" },
+      { name: "Create account", to: "/signup" },
       { name: "Log in", to: "/loginpage" },
     ],
   },

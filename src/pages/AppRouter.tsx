@@ -5,6 +5,7 @@ import ProtectedRoute from './ProtectedRoute';
 import HomePage from '../components/homepage/HomePage';
 import ShareSpendPage from '../components/ShareSpendPage/ShareSpendPage';
 import LogInPage from '../components/LogPages/LogInPage';
+import SignUpPage from '../components/LogPages/SignUpPage';
 import MainPage from '../components/MainPage/MainPage';
 import Stats from '../components/StatsPage/Stats';
 import Contact from '../components/Contact/Contact';
@@ -24,6 +25,9 @@ const TitleUpdater = () => {
         break;
       case '/loginpage':
         document.title = "Log In Page | Share Spend";
+        break;
+      case '/signup':
+        document.title = "Sign Up | Share Spend";
         break;
       case '/mainpage':
         document.title = "Main Page | Share Spend";
@@ -56,6 +60,7 @@ const AppRouter = () => {
               <Route path='/' element={<HomePage/>}/>
               <Route path='/sharespend' element={<ShareSpendPage/>}/>
               <Route path='/loginpage' element={<LogInPage/>}/>
+              <Route path='/signup' element={<SignUpPage/>}/>
               
               {/* Προστατευμένη σελίδα */}
               <Route 
