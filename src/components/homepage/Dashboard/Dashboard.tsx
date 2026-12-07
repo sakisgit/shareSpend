@@ -4,6 +4,7 @@ import { useAppContext } from "../../../contexts/AppContext";
 import { Card, Skeleton, formatEuro, parseAmount } from "../../MainPage/MainData/ui";
 import { SettingsIcon, UsersIcon } from "../../NavBar/icons";
 import GetSetUp from "./GetSetUp";
+import QuickAddExpense, { QUICK_ADD_INPUT_ID } from "./QuickAddExpense";
 
 // Home page for logged-in users: a quick overview instead of the marketing page
 const Dashboard = ({ email }: { email: string }) => {
@@ -19,6 +20,13 @@ const Dashboard = ({ email }: { email: string }) => {
   const recent = [...expenses]
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 5);
+
+  // With a group selected, "Add an expense" jumps to the quick-add form instead of leaving the page
+  const focusQuickAdd = () => {
+    const input = document.getElementById(QUICK_ADD_INPUT_ID);
+    input?.scrollIntoView({ behavior: "smooth", block: "center" });
+    input?.focus({ preventScroll: true });
+  };
 
   const openGroup = (id: string) => {
     selectGroup(id);
@@ -77,6 +85,8 @@ const Dashboard = ({ email }: { email: string }) => {
                   <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{formatEuro(groupData.userExpenses)}</p>
                 </div>
               </div>
+
+              <QuickAddExpense />
             </>
           ) : (
             <div className="flex-1 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
@@ -99,7 +109,13 @@ const Dashboard = ({ email }: { email: string }) => {
         <Card className="p-6">
           <h2 className="text-lg font-bold text-gray-900">Quick actions</h2>
           <div className="mt-4 grid gap-2">
-            <QuickAction to="/mainpage" icon={<span className="text-lg font-bold">+</span>} title="Add an expense" text="Log what you paid" />
+            <QuickAction
+              to="/mainpage"
+              onClick={selectedGroup ? focusQuickAdd : undefined}
+              icon={<span className="text-lg font-bold">+</span>}
+              title="Add an expense"
+              text="Log what you paid"
+            />
             <QuickAction to="/stats" icon={<ChartIcon />} title="View stats" text="Where the money goes" />
             <QuickAction to="/mainpage#settings" icon={<SettingsIcon size={18} />} title="Settings" text="Profile & group info" />
             <QuickAction to="/help" icon={<span className="text-base font-bold">?</span>} title="Help" text="Guides & FAQ" />
@@ -232,17 +248,42 @@ const DashboardSkeleton = () => (
   </div>
 );
 
-const QuickAction = ({ to, icon, title, text }: { to: string; icon: ReactNode; title: string; text: string }) => (
-  <Link to={to} className="group flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition">
-    <span className="w-9 h-9 shrink-0 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-100">
-      {icon}
-    </span>
-    <span className="min-w-0">
-      <span className="block font-medium text-gray-900">{title}</span>
-      <span className="block text-xs text-gray-500">{text}</span>
-    </span>
-  </Link>
-);
+const QuickAction = ({
+  to,
+  onClick,
+  icon,
+  title,
+  text,
+}: {
+  to: string;
+  /** When given, acts on this page instead of navigating */
+  onClick?: () => void;
+  icon: ReactNode;
+  title: string;
+  text: string;
+}) => {
+  const className = "group w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition";
+  const content = (
+    <>
+      <span className="w-9 h-9 shrink-0 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-100">
+        {icon}
+      </span>
+      <span className="min-w-0">
+        <span className="block font-medium text-gray-900">{title}</span>
+        <span className="block text-xs text-gray-500">{text}</span>
+      </span>
+    </>
+  );
+  return onClick ? (
+    <button type="button" onClick={onClick} className={className}>
+      {content}
+    </button>
+  ) : (
+    <Link to={to} className={className}>
+      {content}
+    </Link>
+  );
+};
 
 const ChartIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

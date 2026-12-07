@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { useAppContext } from "../../../contexts/AppContext";
 import { Button, Card, inputClass, labelClass } from "./ui";
+import { sanitizeAmount, suggestCategories, validateExpense } from "./expenseHelpers";
 
 interface AddExpenseProps {
   onAddExpense: (amount: string, description: string, category: string) => Promise<void>;
 }
-
-const DEFAULT_CATEGORIES = ["Food", "Groceries", "Transport", "Accommodation", "Drinks", "Entertainment", "Bills"];
 
 const AddExpense = ({ onAddExpense }: AddExpenseProps) => {
   const { selectedGroup, expenses } = useAppContext();
@@ -18,16 +17,7 @@ const AddExpense = ({ onAddExpense }: AddExpenseProps) => {
   const [added, setAdded] = useState(false);
 
   // Suggest categories already used in the group first, then common ones
-  const categories = useMemo(() => {
-    const used = expenses.map((e) => e.category.trim()).filter(Boolean);
-    const seen = new Set<string>();
-    return [...used, ...DEFAULT_CATEGORIES].filter((c) => {
-      const key = c.toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [expenses]);
+  const categories = useMemo(() => suggestCategories(expenses), [expenses]);
 
   useEffect(() => {
     if (!added) return;
@@ -36,10 +26,7 @@ const AddExpense = ({ onAddExpense }: AddExpenseProps) => {
   }, [added]);
 
   const handleAmountChange = (e: ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value.replace(",", ".").replace(/[^\d.]/g, "");
-    const [whole, ...rest] = value.split(".");
-    if (rest.length) value = `${whole}.${rest.join("").slice(0, 2)}`;
-    setAmount(value);
+    setAmount(sanitizeAmount(e.target.value));
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -47,11 +34,8 @@ const AddExpense = ({ onAddExpense }: AddExpenseProps) => {
     setError(null);
 
     if (!selectedGroup) return setError("Create or join a group first.");
-    if (!amount || !description.trim() || !category.trim()) return setError("Please fill in all fields.");
-    const amountNumber = Number(amount);
-    if (isNaN(amountNumber) || amountNumber <= 0) return setError("The amount must be greater than 0.");
-    if (description.length > 30) return setError("The description can be up to 30 characters.");
-    if (category.length > 20) return setError("The category can be up to 20 characters.");
+    const invalid = validateExpense(amount, description, category);
+    if (invalid) return setError(invalid);
 
     setSaving(true);
     try {
